@@ -1,0 +1,17 @@
+title: Learning Notes
+description: Notes on deep learning, programming, and experiments.
+theme: minima
+show_excerpts: true
+markdown: kramdown
+kramdown:
+  math_engine: mathjax
+plugins:
+  - jekyll-feed
+  - jekyll-seo-tag
+
+defaults:
+  - scope:
+      path: ""
+      type: posts
+    values:
+      layout: post
