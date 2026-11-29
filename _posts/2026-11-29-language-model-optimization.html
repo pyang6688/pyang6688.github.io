@@ -1,0 +1,1093 @@
+---
+layout: post
+title: "Language model optimization from scratch"
+permalink: /notes/language-model-optimization/
+excerpt: "How a gradient becomes an AdamW update, why warmup can reverse a learning-rate ranking, and what language-model training runs can actually tell us."
+---
+<style>
+.opt-notes {
+  --opt-ink: #172c3a;
+  --opt-muted: #455766;
+  --opt-border: #cedbdc;
+  --opt-teal: #00695f;
+  color: #202b32;
+  line-height: 1.65;
+}
+.opt-notes p { margin-bottom: 1.05em; }
+.opt-notes h2 { margin: 2.2em 0 .45em; line-height: 1.18; letter-spacing: -.025em; }
+.opt-notes h3 { margin: 1.5em 0 .4em; line-height: 1.28; }
+.opt-notes a { text-underline-offset: .14em; overflow-wrap: anywhere; }
+.opt-notes code { white-space: normal; overflow-wrap: anywhere; }
+.opt-notes .opt-opening { font-size: 1.12em; line-height: 1.55; }
+.opt-nav {
+  padding: .9em 0 1.1em;
+  margin: 1.4em 0 2.1em;
+  border-block: 1px solid var(--opt-border);
+}
+.opt-nav strong { color: var(--opt-ink); }
+.opt-nav ul { columns: 2; column-gap: 1.2em; margin: .3em 0 0 1.2em; }
+.opt-nav li { break-inside: avoid; line-height: 1.5; margin: .2em 0; }
+.opt-notes .opt-equation { overflow-x: auto; overflow-y: hidden; }
+.opt-notes .opt-aside {
+  padding: .7em 1em;
+  border-left: 3px solid #9ebfba;
+  background: #f5f8f7;
+  margin: 1.2em 0;
+}
+.opt-aside > :last-child { margin-bottom: 0; }
+.opt-aside > summary { color: #164d4b; cursor: pointer; font-weight: 600; }
+.opt-aside[open] > summary { margin-bottom: .65em; }
+.opt-figure {
+  margin: 1.45em 0 1.8em;
+  padding: clamp(13px, 3.5vw, 25px);
+  border: 1px solid var(--opt-border);
+  border-top: 3px solid var(--opt-teal);
+  border-radius: 5px;
+  background: #fff;
+  color: var(--opt-ink);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.opt-figure [hidden] { display: none !important; }
+.opt-figure figcaption { font-size: 1.23rem; font-weight: 650; line-height: 1.3; margin-bottom: .75em; }
+.opt-choice { display: flex; align-items: center; flex-wrap: wrap; gap: .55em; font-size: .88rem; font-weight: 600; }
+.opt-choice select {
+  font: inherit;
+  font-weight: 500;
+  color: #25474b;
+  background: #f5f9f8;
+  border: 1px solid #a6bdbb;
+  padding: .45em .6em;
+  border-radius: 4px;
+  max-width: 100%;
+}
+.opt-legend { display: flex; gap: .3em .55em; flex-wrap: wrap; margin: .8em 0; align-items: center; }
+.opt-key {
+  font: inherit;
+  font-size: .82rem;
+  display: inline-flex;
+  align-items: center;
+  gap: .35em;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  padding: .15em .3em;
+  background: transparent;
+  color: var(--opt-ink);
+}
+button.opt-key { cursor: pointer; }
+button.opt-key:hover { background: #eff5f4; }
+button.opt-key[aria-pressed="false"] { color: #546570; text-decoration: line-through; background: #f3f5f5; }
+.opt-key-icon { width: 23px; height: 16px; }
+.opt-figure .opt-y-label, .opt-figure .opt-x-label { font-size: .8rem; color: var(--opt-muted); line-height: 1.25; }
+.opt-figure .opt-y-label { margin: 0 0 .1em; }
+.opt-figure .opt-x-label { margin: .1em 0 .8em; text-align: center; }
+.opt-plot { width: 100%; min-width: 0; }
+.opt-plot svg { display: block; overflow: visible; touch-action: pan-y; width: 100%; }
+.opt-inspect {
+  display: grid;
+  grid-template-columns: auto minmax(55px, 1fr);
+  gap: .35em .8em;
+  align-items: center;
+  padding: .65em .8em;
+  border-radius: 4px;
+  background: #edf5f3;
+  font-size: .85rem;
+}
+.opt-inspect label { font-weight: 600; }
+.opt-inspect input { width: 100%; min-width: 0; margin: .5em 0; accent-color: var(--opt-teal); }
+.opt-reading { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: .1em .9em; }
+.opt-reading span { white-space: nowrap; }
+.opt-notes .opt-source { font-size: .86rem; color: var(--opt-muted); line-height: 1.48; margin: .9em 0 .55em; }
+.opt-table > summary { width: fit-content; font-size: .86rem; font-weight: 600; color: #205f5d; cursor: pointer; }
+.opt-table-scroll { overflow-x: auto; margin-top: .4em; }
+.opt-table table { width: 100%; border-collapse: collapse; color: var(--opt-ink); font-size: .83rem; margin: 0; }
+.opt-table caption { text-align: left; padding: .4em .25em; font-weight: 600; }
+.opt-table th, .opt-table td { text-align: right; padding: .25em .5em; }
+.opt-table th:first-child { text-align: left; }
+.opt-table thead th { background: #edf3f3; }
+.opt-enhanced .opt-fallback { display: none; }
+.opt-notes :focus-visible { outline: 2px solid #006c7d; outline-offset: 3px; }
+@media (max-width: 450px) {
+  .opt-nav ul { columns: 1; }
+  .opt-figure { margin-inline: 0; }
+  .opt-key { padding-inline: .1em; }
+}
+@media print {
+  .opt-choice, .opt-inspect, .opt-nav { display: none; }
+  .opt-figure { break-inside: avoid; }
+}
+</style>
+
+<div class="opt-notes">
+<p class="opt-opening">If I raise the learning rate (LR) from 0.003 to 0.009, will a language model learn faster? In an experiment with Stanford CS312’s eight-block transformer, called d8, the higher rate finished worse when the first 1% of training was spent warming up to it. When warmup lasted 10%, the higher rate finished better. To explain how both results can be true, it helps to start with what happens to one weight when the model gets one prediction wrong. <a href="https://github.com/Suzehva/cs312_assignments/blob/3212d1b0511f6c327f1ae4cb923a84c790011904/experiments/a1_basics/RESULTS.md?plain=1#L369-L383">Measured comparison</a>.</p>
+
+<nav class="opt-nav" aria-label="Sections in this note">
+  <strong>In this note</strong>
+  <ul>
+    <li><a href="#one-update">From a prediction to an update</a></li>
+    <li><a href="#adamw">How AdamW uses the gradient</a></li>
+    <li><a href="#schedules">Batch size, warmup and cooldown</a></li>
+    <li><a href="#noise">Reading a noisy loss curve</a></li>
+    <li><a href="#one-token">Changing one training token</a></li>
+    <li><a href="#inside">Weights, activations and gradients</a></li>
+    <li><a href="#scaling">Predicting a larger model</a></li>
+    <li><a href="#optimizer-design">Why Muon and AdamH take different steps</a></li>
+  </ul>
+</nav>
+
+<h2 id="one-update">From a prediction to an update</h2>
+<p>A language model puts a probability on each possible next token. Suppose the observed token is \(y\), and the model gives it probability \(p_y\). Its loss on that position is \(-\log p_y\). Assigning more probability to the observed token lowers the loss. Averaging over the predicted positions in a batch gives <em>training loss</em>. Evaluating the same expression on held-out text gives <em>validation loss</em>. With natural logarithms, the unit is nats per predicted token.</p>
+
+<p>Pick one weight \(w\) feeding into the output score for candidate token \(j\). If the incoming activation is \(h\), then that score contains the term \(wh\). The softmax converts all the scores into probabilities. Differentiating the loss through those two operations gives</p>
+<div class="opt-equation">\[
+  \frac{\partial \ell}{\partial w}
+  = \big(p_j-\mathbf{1}_{j=y}\big)h.
+\]</div>
+<p>For a positive \(h\), the derivative for the observed token is negative. Subtracting that derivative increases its weight and pushes its score up on this input. <strong>Backpropagation</strong> applies the same chain rule through the earlier layers. It returns one derivative per trainable parameter. The optimizer decides how far each parameter moves.</p>
+
+<p>Write \(\theta_{t-1}\) for all the weights before update \(t\), and \(g_t=\nabla_\theta L_{\mathcal B_t}(\theta_{t-1})\) for the gradient of the current batch. Stochastic gradient descent (SGD) uses</p>
+<div class="opt-equation">\[
+  \theta_t=\theta_{t-1}-\eta_t g_t.
+\]</div>
+<p>Why the minus sign? For a small displacement \(\Delta\), the first-order change in the batch loss is \(g_t^\top\Delta\). Substituting \(-\eta_t g_t\) gives \(-\eta_t\lVert g_t\rVert^2\). This is a local prediction. To see its limit exactly, take the mathematical example \(L(w)=aw^2/2\), with \(a>0\). SGD using the exact gradient gives \(w_t=(1-\eta a)w_{t-1}\). The loss falls for \(0&lt;\eta a&lt;2\). When \(1&lt;\eta a&lt;2\), the weight crosses zero on each step and still converges. Beyond \(2\), its magnitude grows. The same rate can be gentle in a flat direction and too large in a steep one.</p>
+
+<p><strong>Does a real training curve begin with a plateau?</strong> Look at the first 400 updates of three RefinedWeb runs. Even the lowest of the three rates has already brought training loss from 11.3470 to 6.2452. At step 400, LR 0.012 leads LR 0.003. Switch to final validation and their order reverses. An early plateau is a feature to check in the trace. The update equation alone gives no reason to expect one. <a href="https://arxiv.org/abs/2406.19146">Porian et al.</a></p>
+
+<figure class="opt-figure" id="fig-history" aria-labelledby="title-history">
+  <figcaption id="title-history">When does the training loss start to fall?</figcaption>
+  <div class="opt-interaction" hidden>
+    <label class="opt-choice">View
+      <select>
+        <option value="0">First 400 updates</option><option value="1">Across training</option><option value="2">Final validation</option>
+      </select>
+    </label>
+    <div class="opt-legend" aria-label="Plotted series"></div>
+    <p class="opt-y-label"></p>
+    <div class="opt-plot"></div>
+    <p class="opt-x-label"></p>
+    <div class="opt-inspect">
+      <label for="inspect-history">Inspect a point</label>
+      <input id="inspect-history" type="range" min="0" step="1" value="0">
+      <div class="opt-reading" aria-live="polite" aria-atomic="true"></div>
+    </div>
+  </div>
+  
+  <div class="opt-view" data-x="Optimizer step" data-y="Logged training loss (nats/token)"
+       data-scale="linear" data-points="false" data-zero="false">
+    <p class="opt-source"><strong class="opt-fallback">First 400 updates. </strong>Every shared logged step through update 400. The runs use RefinedWeb, width 640, depth 15, batch 64, sequence length 2,048 and seed 0. Values are rounded to four decimal places. <a href="https://github.com/formll/resolving-scaling-law-discrepancies/blob/0dc60d91b8a525858a3067fc9e4a46ff5374cc6f/data/experiment_results.pickle.xz">Porian et al. · released run histories</a>.</p>
+    <details class="opt-table"><summary>Read the data table</summary>
+      <div class="opt-table-scroll" role="region" tabindex="0" aria-label="First 400 updates data">
+        <table>
+          <caption>First 400 updates · Logged training loss (nats/token)</caption>
+          <thead><tr><th scope="col">Optimizer step</th><th scope="col">LR 0.00075</th><th scope="col">LR 0.003</th><th scope="col">LR 0.012</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">0</th><td>11.3470</td><td>11.3419</td><td>11.3381</td></tr>
+            <tr><th scope="row">20</th><td>10.8618</td><td>10.2473</td><td>9.6470</td></tr>
+            <tr><th scope="row">40</th><td>9.6812</td><td>9.0669</td><td>8.0359</td></tr>
+            <tr><th scope="row">60</th><td>9.2099</td><td>8.2270</td><td>7.4019</td></tr>
+            <tr><th scope="row">80</th><td>8.7968</td><td>7.6096</td><td>7.0072</td></tr>
+            <tr><th scope="row">100</th><td>8.3286</td><td>7.2733</td><td>6.7423</td></tr>
+            <tr><th scope="row">120</th><td>7.9347</td><td>7.0625</td><td>6.5797</td></tr>
+            <tr><th scope="row">140</th><td>7.6013</td><td>6.8386</td><td>6.4370</td></tr>
+            <tr><th scope="row">160</th><td>7.4048</td><td>6.6637</td><td>6.3148</td></tr>
+            <tr><th scope="row">180</th><td>7.2325</td><td>6.5273</td><td>6.1885</td></tr>
+            <tr><th scope="row">200</th><td>7.0922</td><td>6.4308</td><td>6.0850</td></tr>
+            <tr><th scope="row">220</th><td>6.9815</td><td>6.3352</td><td>5.9591</td></tr>
+            <tr><th scope="row">240</th><td>6.8802</td><td>6.2414</td><td>5.8736</td></tr>
+            <tr><th scope="row">260</th><td>6.7613</td><td>6.1549</td><td>5.7710</td></tr>
+            <tr><th scope="row">280</th><td>6.6507</td><td>6.0724</td><td>5.6942</td></tr>
+            <tr><th scope="row">300</th><td>6.5743</td><td>5.9869</td><td>5.6395</td></tr>
+            <tr><th scope="row">320</th><td>6.4800</td><td>5.9387</td><td>5.5699</td></tr>
+            <tr><th scope="row">340</th><td>6.4255</td><td>5.8323</td><td>5.4663</td></tr>
+            <tr><th scope="row">360</th><td>6.3567</td><td>5.7792</td><td>5.3919</td></tr>
+            <tr><th scope="row">380</th><td>6.2943</td><td>5.7102</td><td>5.3379</td></tr>
+            <tr><th scope="row">400</th><td>6.2452</td><td>5.6538</td><td>5.2518</td></tr>
+            
+          </tbody>
+        </table>
+      </div>
+    </details>
+  </div>
+  
+  <div class="opt-view" data-x="Optimizer step" data-y="Logged training loss (nats/token)"
+       data-scale="linear" data-points="false" data-zero="false">
+    <p class="opt-source"><strong class="opt-fallback">Across training. </strong>Selected shared logged steps across the same runs, including the last training record. Lines join the displayed observations. Wider gaps can hide short-lived changes. <a href="https://github.com/formll/resolving-scaling-law-discrepancies/blob/0dc60d91b8a525858a3067fc9e4a46ff5374cc6f/data/experiment_results.pickle.xz">Porian et al. · released run histories</a>.</p>
+    <details class="opt-table"><summary>Read the data table</summary>
+      <div class="opt-table-scroll" role="region" tabindex="0" aria-label="Across training data">
+        <table>
+          <caption>Across training · Logged training loss (nats/token)</caption>
+          <thead><tr><th scope="col">Optimizer step</th><th scope="col">LR 0.00075</th><th scope="col">LR 0.003</th><th scope="col">LR 0.012</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">0</th><td>11.3470</td><td>11.3419</td><td>11.3381</td></tr>
+            <tr><th scope="row">80</th><td>8.7968</td><td>7.6096</td><td>7.0072</td></tr>
+            <tr><th scope="row">160</th><td>7.4048</td><td>6.6637</td><td>6.3148</td></tr>
+            <tr><th scope="row">240</th><td>6.8802</td><td>6.2414</td><td>5.8736</td></tr>
+            <tr><th scope="row">320</th><td>6.4800</td><td>5.9387</td><td>5.5699</td></tr>
+            <tr><th scope="row">400</th><td>6.2452</td><td>5.6538</td><td>5.2518</td></tr>
+            <tr><th scope="row">600</th><td>5.7615</td><td>5.1191</td><td>4.7415</td></tr>
+            <tr><th scope="row">1200</th><td>4.7946</td><td>4.4194</td><td>4.3329</td></tr>
+            <tr><th scope="row">1776</th><td>4.4033</td><td>4.1846</td><td>4.1518</td></tr>
+            <tr><th scope="row">2376</th><td>4.2068</td><td>4.0541</td><td>4.0040</td></tr>
+            <tr><th scope="row">2976</th><td>4.0668</td><td>3.9517</td><td>3.9193</td></tr>
+            <tr><th scope="row">3552</th><td>3.9691</td><td>3.8694</td><td>3.8530</td></tr>
+            <tr><th scope="row">4152</th><td>3.9113</td><td>3.8681</td><td>3.8542</td></tr>
+            <tr><th scope="row">4752</th><td>3.8773</td><td>3.8133</td><td>3.7970</td></tr>
+            <tr><th scope="row">5328</th><td>3.8319</td><td>3.7691</td><td>3.7762</td></tr>
+            <tr><th scope="row">5928</th><td>3.8072</td><td>3.7487</td><td>3.7585</td></tr>
+            <tr><th scope="row">6528</th><td>3.8006</td><td>3.7398</td><td>3.7549</td></tr>
+            <tr><th scope="row">7104</th><td>3.7750</td><td>3.6984</td><td>3.7029</td></tr>
+            <tr><th scope="row">7704</th><td>3.7447</td><td>3.7051</td><td>3.6878</td></tr>
+            <tr><th scope="row">8280</th><td>3.7132</td><td>3.6979</td><td>3.7547</td></tr>
+            <tr><th scope="row">8880</th><td>3.7168</td><td>3.6760</td><td>3.6849</td></tr>
+            <tr><th scope="row">9480</th><td>3.6951</td><td>3.6819</td><td>3.6558</td></tr>
+            <tr><th scope="row">10056</th><td>3.6936</td><td>3.6602</td><td>3.6603</td></tr>
+            <tr><th scope="row">10656</th><td>3.6760</td><td>3.6660</td><td>3.6439</td></tr>
+            <tr><th scope="row">11256</th><td>3.6601</td><td>3.6468</td><td>3.6611</td></tr>
+            <tr><th scope="row">11832</th><td>3.6487</td><td>3.6176</td><td>3.6356</td></tr>
+            <tr><th scope="row">12432</th><td>3.6497</td><td>3.6244</td><td>3.6496</td></tr>
+            <tr><th scope="row">13032</th><td>3.6518</td><td>3.6026</td><td>3.6294</td></tr>
+            <tr><th scope="row">13608</th><td>3.6468</td><td>3.6235</td><td>3.6437</td></tr>
+            <tr><th scope="row">14208</th><td>3.6227</td><td>3.5958</td><td>3.6323</td></tr>
+            <tr><th scope="row">14808</th><td>3.6446</td><td>3.6021</td><td>3.6297</td></tr>
+            <tr><th scope="row">15384</th><td>3.6293</td><td>3.6177</td><td>3.6391</td></tr>
+            <tr><th scope="row">15984</th><td>3.5901</td><td>3.5993</td><td>3.6089</td></tr>
+            <tr><th scope="row">16559</th><td>3.6225</td><td>3.5992</td><td>3.6049</td></tr>
+            
+          </tbody>
+        </table>
+      </div>
+    </details>
+  </div>
+  
+  <div class="opt-view" data-x="Peak learning rate" data-y="Final validation loss (nats/token)"
+       data-scale="log" data-points="false" data-zero="false">
+    <p class="opt-source"><strong class="opt-fallback">Final validation. </strong>The release’s final validation observation for each of the six tested rates in this sweep. Select a point to compare its held-out loss with the early training ordering. <a href="https://github.com/formll/resolving-scaling-law-discrepancies/blob/0dc60d91b8a525858a3067fc9e4a46ff5374cc6f/data/experiment_results.pickle.xz">Porian et al. · released run histories</a>.</p>
+    <details class="opt-table"><summary>Read the data table</summary>
+      <div class="opt-table-scroll" role="region" tabindex="0" aria-label="Final validation data">
+        <table>
+          <caption>Final validation · Final validation loss (nats/token)</caption>
+          <thead><tr><th scope="col">Peak learning rate</th><th scope="col">Validation loss</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">0.00075</th><td>3.6172</td></tr>
+            <tr><th scope="row">0.0015</th><td>3.5977</td></tr>
+            <tr><th scope="row">0.003</th><td>3.5945</td></tr>
+            <tr><th scope="row">0.006</th><td>3.5984</td></tr>
+            <tr><th scope="row">0.012</th><td>3.6144</td></tr>
+            <tr><th scope="row">0.024</th><td>3.6430</td></tr>
+            
+          </tbody>
+        </table>
+      </div>
+    </details>
+  </div>
+  
+</figure>
+
+
+<h2 id="adamw">How AdamW uses the gradient</h2>
+<p>A minibatch can push a coordinate in a different direction from the previous batch. Momentum keeps a moving average of these pushes. Adam also keeps a moving average of their squares. Start both arrays at zero. On update \(t\ge1\), for each coordinate separately, compute</p>
+<div class="opt-equation">\[
+\begin{aligned}
+m_t &= \beta_1 m_{t-1}+(1-\beta_1)g_t,\\
+v_t &= \beta_2 v_{t-1}+(1-\beta_2)g_t^2,\\
+\hat m_t &= m_t/(1-\beta_1^t),\qquad
+\hat v_t = v_t/(1-\beta_2^t),\\
+u_t &= \hat m_t/(\sqrt{\hat v_t}+\epsilon).
+\end{aligned}
+\]</div>
+<p>Here \(g_t^2\) means squaring <em>each coordinate</em>. Every weight has its own \(m_t\) and \(v_t\). The signed average \(m_t\) tracks a direction, while \(v_t\) tracks a raw second moment. A coordinate whose gradients change sign can have a small numerator and a large denominator. Each \(\beta\) lies between zero and one, excluding one. A larger value puts more weight on the past. The small positive \(\epsilon\) keeps division well defined. <a href="https://arxiv.org/abs/1412.6980">Kingma and Ba, <em>Adam</em></a>.</p>
+
+<details class="opt-aside"><summary>Where does the bias correction come from?</summary>
+<p>Unroll the first recurrence. It gives \(m_t=(1-\beta_1)\sum_{k=1}^t\beta_1^{t-k}g_k\). The coefficients add to \(1-\beta_1^t\), so dividing by that quantity makes them sum to one. The same algebra applies to \(v_t\). If a coordinate sees the same nonzero gradient \(g\) on every step, then \(\hat m_t=g\) and \(\hat v_t=g^2\) exactly. Its adaptive direction is \(g/(|g|+\epsilon)\), close to its sign when \(|g|\) is large compared with \(\epsilon\). For varying gradients the numerator and denominator remember different histories.</p>
+</details>
+
+<h3>What weight decay actually does</h3>
+<p>For a weight that receives decay, the AdamW update has two terms.</p>
+<div class="opt-equation">\[
+  \theta_t=(1-\eta_t\lambda)\theta_{t-1}-\eta_t u_t.
+\]</div>
+<p>Temporarily set \(u_t=0\). After \(T\) steps the weight is \(\theta_0\prod_{t=1}^T(1-\eta_t\lambda)\). If the rate is constant and \(0&lt;\eta\lambda&lt;1\), this becomes \((1-\eta\lambda)^T\theta_0\) and tends to zero. In training the adaptive term is present, so a weight can grow even while decay pulls it inward. With a schedule, the cumulative shrinkage depends on every learning rate and on how many updates the run takes. <a href="https://arxiv.org/abs/1711.05101">Loshchilov and Hutter, <em>Decoupled Weight Decay Regularization</em></a>.</p>
+
+<p>Why decouple it? Adding \(\lambda\lVert\theta\rVert^2/2\) to the loss feeds \(g_t+\lambda\theta\) into the optimizer. In plain SGD this gives the displayed multiplicative shrinkage in one line. In Adam it also changes both moment estimates, so the shrinkage depends on each coordinate’s history. AdamW applies the multiplicative factor directly. Adding mean-zero random noise to a fixed \(w\) has a different effect again. The expected squared norm becomes \(\lVert w\rVert^2+\mathbb E\lVert\xi\rVert^2\). Which intervention improves held-out predictions is an experimental question. <a href="https://arxiv.org/abs/1711.05101">Derivation and experiments</a>.</p>
+
+<p><strong>Where does gradient clipping fit?</strong> Before updating the moments, global norm clipping multiplies the whole gradient by \(\min(1,\,c/\lVert g_t\rVert_2)\) for a nonzero gradient and leaves a zero gradient at zero. This caps the norm at \(c\) and preserves its direction. The course baseline uses \(c=1\) and excludes embeddings, normalization parameters and biases from weight decay. <a href="https://deep-learning-alchemy.github.io/assets/assignments/a1_basics.pdf#page=2">Course optimizer settings</a>.</p>
+
+<h2 id="schedules">Batch size, warmup and cooldown</h2>
+<p><strong>Count tokens before comparing runs.</strong> Let \(D\) be total training tokens, \(B\) the global number of sequences per optimizer update, and \(S\) the tokens per sequence. With full batches, the update count is \(D/(BS)\). Accumulating gradients from several microbatches still produces one update when the optimizer steps. In Stanford’s d8 recipe, \(600{,}000\) sequences of length \(1{,}024\) give \(614.4\) million tokens. At \(B=64\), that is \(9{,}375\) updates. At a common step number, a larger batch has already seen more text. <a href="{% post_url 2026-11-28-batch-size-and-training-steps %}">My note on counting updates</a> · <a href="https://deep-learning-alchemy.github.io/assets/assignments/a1_basics.pdf#page=2">Stanford’s baseline recipe</a>.</p>
+
+<p>A larger batch averages more gradients. At fixed weights, if independently sampled sequences have gradient covariance \(\Sigma\), their mean has covariance \(\Sigma/B\). This explains how a larger batch can yield a more precise direction while a fixed token budget gives it fewer chances to move. The <em>critical batch size</em> describes a crossover where increasing the batch buys diminishing reductions in the steps required to reach a target loss. It depends on the model, training stage and target. <a href="https://arxiv.org/abs/1812.06162">McCandlish et al., <em>An Empirical Model of Large-Batch Training</em></a>.</p>
+
+<p><strong>My short run.</strong> I used the d8 transformer and fixed the data budget at 8,192 sequences. At batch 64, the best of my three tested learning rates was 0.001, with validation loss 5.55903 after 128 updates. Switch the figure to batch size. At the common LR of 0.003, batch 32 reached 5.45537 after 256 updates, while batch 128 reached 6.86916 after 64. Both the gradient averaging and the update count changed. This is one seed at a deliberately short horizon. <a href="#pilot-method">Pilot settings</a>.</p>
+
+<figure class="opt-figure" id="fig-pilot" aria-labelledby="title-pilot">
+  <figcaption id="title-pilot">What can a short d8 run tell us?</figcaption>
+  <div class="opt-interaction" hidden>
+    <label class="opt-choice">View
+      <select>
+        <option value="0">Learning rate</option><option value="1">Batch size</option><option value="2">Warmup</option><option value="3">Weight decay</option>
+      </select>
+    </label>
+    <div class="opt-legend" aria-label="Plotted series"></div>
+    <p class="opt-y-label"></p>
+    <div class="opt-plot"></div>
+    <p class="opt-x-label"></p>
+    <div class="opt-inspect">
+      <label for="inspect-pilot">Inspect a point</label>
+      <input id="inspect-pilot" type="range" min="0" step="1" value="0">
+      <div class="opt-reading" aria-live="polite" aria-atomic="true"></div>
+    </div>
+  </div>
+  
+  <div class="opt-view" data-x="Peak learning rate" data-y="Final validation loss (nats/token)"
+       data-scale="log" data-points="false" data-zero="false">
+    <p class="opt-source"><strong class="opt-fallback">Learning rate. </strong>128 updates per run. Each setting uses a single common model seed and data seed. <a href="#pilot-method">Pilot settings and original run record</a>.</p>
+    <details class="opt-table"><summary>Read the data table</summary>
+      <div class="opt-table-scroll" role="region" tabindex="0" aria-label="Learning rate data">
+        <table>
+          <caption>Learning rate · Final validation loss (nats/token)</caption>
+          <thead><tr><th scope="col">Peak learning rate</th><th scope="col">Pilot</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">0.001</th><td>5.55903</td></tr>
+            <tr><th scope="row">0.003</th><td>6.79575</td></tr>
+            <tr><th scope="row">0.009</th><td>6.39661</td></tr>
+            
+          </tbody>
+        </table>
+      </div>
+    </details>
+  </div>
+  
+  <div class="opt-view" data-x="Sequences per update" data-y="Final validation loss (nats/token)"
+       data-scale="log" data-points="false" data-zero="false">
+    <p class="opt-source"><strong class="opt-fallback">Batch size. </strong>Batches of 32, 64 and 128 sequences took 256, 128 and 64 updates respectively. Each run processed the same 8,192 sequences. <a href="#pilot-method">Pilot settings and original run record</a>.</p>
+    <details class="opt-table"><summary>Read the data table</summary>
+      <div class="opt-table-scroll" role="region" tabindex="0" aria-label="Batch size data">
+        <table>
+          <caption>Batch size · Final validation loss (nats/token)</caption>
+          <thead><tr><th scope="col">Sequences per update</th><th scope="col">Pilot</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">32</th><td>5.45537</td></tr>
+            <tr><th scope="row">64</th><td>6.79575</td></tr>
+            <tr><th scope="row">128</th><td>6.86916</td></tr>
+            
+          </tbody>
+        </table>
+      </div>
+    </details>
+  </div>
+  
+  <div class="opt-view" data-x="Warmup (% of updates)" data-y="Final validation loss (nats/token)"
+       data-scale="linear" data-points="false" data-zero="false">
+    <p class="opt-source"><strong class="opt-fallback">Warmup. </strong>The warmup setting is a fraction of the 128-update schedule. The percentage is displayed on the horizontal axis. <a href="#pilot-method">Pilot settings and original run record</a>.</p>
+    <details class="opt-table"><summary>Read the data table</summary>
+      <div class="opt-table-scroll" role="region" tabindex="0" aria-label="Warmup data">
+        <table>
+          <caption>Warmup · Final validation loss (nats/token)</caption>
+          <thead><tr><th scope="col">Warmup (% of updates)</th><th scope="col">Pilot</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">0</th><td>6.21034</td></tr>
+            <tr><th scope="row">1</th><td>6.79575</td></tr>
+            <tr><th scope="row">10</th><td>5.50676</td></tr>
+            
+          </tbody>
+        </table>
+      </div>
+    </details>
+  </div>
+  
+  <div class="opt-view" data-x="AdamW decay coefficient" data-y="Final validation loss (nats/token)"
+       data-scale="linear" data-points="false" data-zero="false">
+    <p class="opt-source"><strong class="opt-fallback">Weight decay. </strong>All three runs use peak learning rate 0.003, batch 64 and the same 128-update schedule. <a href="#pilot-method">Pilot settings and original run record</a>.</p>
+    <details class="opt-table"><summary>Read the data table</summary>
+      <div class="opt-table-scroll" role="region" tabindex="0" aria-label="Weight decay data">
+        <table>
+          <caption>Weight decay · Final validation loss (nats/token)</caption>
+          <thead><tr><th scope="col">AdamW decay coefficient</th><th scope="col">Pilot</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">0</th><td>6.79251</td></tr>
+            <tr><th scope="row">0.1</th><td>6.79575</td></tr>
+            <tr><th scope="row">0.4</th><td>6.77629</td></tr>
+            
+          </tbody>
+        </table>
+      </div>
+    </details>
+  </div>
+  
+</figure>
+
+
+<details class="opt-aside" id="pilot-method"><summary>How I ran the pilot</summary>
+<p>The values are the completed outputs from cell 7 of my executed notebook <code>01_basics_empirical_ml_learning.ipynb</code>. I used one H100, the course’s preprocessed DCLM data, d8, 1,024-token sequences, a linear schedule, and 64 held-out sequences for evaluation. The model and data seeds were both 42. The common recipe used batch 64, peak LR 0.003, 1% warmup and AdamW decay 0.1. Each sweep changed one setting and reused the common baseline. I have published the recorded endpoints in the figure tables at the precision displayed by the notebook. <a href="https://github.com/deep-learning-alchemy/assignments/tree/baafc3f2d364e5ddbba75f0fe8d1cb29326920e5">Course code at the revision used</a>.</p>
+</details>
+
+<p><strong>How the schedule changes the result.</strong> The peak rate sets the intended step scale. Linear warmup raises the rate gradually to that peak. During <em>cooldown</em>, the rate falls toward its final value. WSD (warmup–stable–decay) inserts an interval at the peak between these phases. A longer warmup changes where the network is when it first takes a large step. In experiments with SGD and Adam, Kalra and Barkeshli found that warmup could move training into regions that tolerated larger target rates. <a href="https://arxiv.org/abs/2406.09405">Warmup experiments</a>.</p>
+
+<p>Return to the opening comparison. In an independent replication of the full-budget d8 recipe, raising LR from 0.003 to 0.009 at <strong>1% warmup</strong> raised validation loss from <strong>2.9275 to 2.9501</strong>. At <strong>10% warmup</strong>, the same LR change lowered it from <strong>2.9200 to 2.9136</strong>. The formula for AdamW allows either outcome. The run table tells us which occurred in each setting. <a href="https://github.com/Suzehva/cs312_assignments/blob/3212d1b0511f6c327f1ae4cb923a84c790011904/experiments/a1_basics/RESULTS.md?plain=1#L369-L383">Matched settings and endpoints</a>.</p>
+
+<figure class="opt-figure" id="fig-sweeps" aria-labelledby="title-sweeps">
+  <figcaption id="title-sweeps">Which learning rate wins when a second setting changes?</figcaption>
+  <div class="opt-interaction" hidden>
+    <label class="opt-choice">View
+      <select>
+        <option value="0">Warmup × learning rate</option><option value="1">Batch size × learning rate</option><option value="2">Weight decay × learning rate</option><option value="3">Length of cooldown</option>
+      </select>
+    </label>
+    <div class="opt-legend" aria-label="Plotted series"></div>
+    <p class="opt-y-label"></p>
+    <div class="opt-plot"></div>
+    <p class="opt-x-label"></p>
+    <div class="opt-inspect">
+      <label for="inspect-sweeps">Inspect a point</label>
+      <input id="inspect-sweeps" type="range" min="0" step="1" value="0">
+      <div class="opt-reading" aria-live="polite" aria-atomic="true"></div>
+    </div>
+  </div>
+  
+  <div class="opt-view" data-x="Peak learning rate" data-y="Final validation loss (nats/token)"
+       data-scale="log" data-points="false" data-zero="false">
+    <p class="opt-source"><strong class="opt-fallback">Warmup × learning rate. </strong>Same 614.4M-token budget, batch 64 and weight decay 0.1. Each line fixes the warmup fraction while peak learning rate changes. <a href="https://github.com/Suzehva/cs312_assignments/blob/3212d1b0511f6c327f1ae4cb923a84c790011904/experiments/a1_basics/RESULTS.md?plain=1#L365-L383">Independent d8 replication · run table</a>.</p>
+    <details class="opt-table"><summary>Read the data table</summary>
+      <div class="opt-table-scroll" role="region" tabindex="0" aria-label="Warmup × learning rate data">
+        <table>
+          <caption>Warmup × learning rate · Final validation loss (nats/token)</caption>
+          <thead><tr><th scope="col">Peak learning rate</th><th scope="col">0% warmup</th><th scope="col">1% warmup</th><th scope="col">10% warmup</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">0.001</th><td>2.9948</td><td>2.9772</td><td>2.9690</td></tr>
+            <tr><th scope="row">0.003</th><td>3.0336</td><td>2.9275</td><td>2.9200</td></tr>
+            <tr><th scope="row">0.009</th><td>3.0028</td><td>2.9501</td><td>2.9136</td></tr>
+            
+          </tbody>
+        </table>
+      </div>
+    </details>
+  </div>
+  
+  <div class="opt-view" data-x="Peak learning rate" data-y="Final validation loss (nats/token)"
+       data-scale="log" data-points="false" data-zero="false">
+    <p class="opt-source"><strong class="opt-fallback">Batch size × learning rate. </strong>Fine grid with 1% warmup and decay coefficient 0.1. Batch size counts sequences. Each batch size processes the same number of tokens. <a href="https://github.com/Suzehva/cs312_assignments/blob/3212d1b0511f6c327f1ae4cb923a84c790011904/experiments/a1_basics/RESULTS.md?plain=1#L324-L344">Independent d8 replication · run table</a>.</p>
+    <details class="opt-table"><summary>Read the data table</summary>
+      <div class="opt-table-scroll" role="region" tabindex="0" aria-label="Batch size × learning rate data">
+        <table>
+          <caption>Batch size × learning rate · Final validation loss (nats/token)</caption>
+          <thead><tr><th scope="col">Peak learning rate</th><th scope="col">Batch 16</th><th scope="col">Batch 64</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">0.001</th><td>2.9309</td><td>2.9772</td></tr>
+            <tr><th scope="row">0.0015</th><td>2.9226</td><td>2.9482</td></tr>
+            <tr><th scope="row">0.002</th><td>2.9227</td><td>2.9370</td></tr>
+            <tr><th scope="row">0.003</th><td>2.9276</td><td>2.9275</td></tr>
+            <tr><th scope="row">0.0045</th><td>2.9432</td><td>2.9304</td></tr>
+            <tr><th scope="row">0.006</th><td>2.9547</td><td>2.9376</td></tr>
+            <tr><th scope="row">0.009</th><td>2.9808</td><td>2.9501</td></tr>
+            
+          </tbody>
+        </table>
+      </div>
+    </details>
+  </div>
+  
+  <div class="opt-view" data-x="Peak learning rate" data-y="Final validation loss (nats/token)"
+       data-scale="log" data-points="false" data-zero="false">
+    <p class="opt-source"><strong class="opt-fallback">Weight decay × learning rate. </strong>Batch 64, 1% warmup and the same token budget. Each line fixes the AdamW decay coefficient. <a href="https://github.com/Suzehva/cs312_assignments/blob/3212d1b0511f6c327f1ae4cb923a84c790011904/experiments/a1_basics/RESULTS.md?plain=1#L352-L366">Independent d8 replication · run table</a>.</p>
+    <details class="opt-table"><summary>Read the data table</summary>
+      <div class="opt-table-scroll" role="region" tabindex="0" aria-label="Weight decay × learning rate data">
+        <table>
+          <caption>Weight decay × learning rate · Final validation loss (nats/token)</caption>
+          <thead><tr><th scope="col">Peak learning rate</th><th scope="col">Decay 0.033</th><th scope="col">Decay 0.1</th><th scope="col">Decay 0.3</th><th scope="col">Decay 1.0</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">0.001</th><td>2.9911</td><td>2.9772</td><td>2.9503</td><td>2.9335</td></tr>
+            <tr><th scope="row">0.003</th><td>2.9406</td><td>2.9275</td><td>2.9190</td><td>2.9635</td></tr>
+            <tr><th scope="row">0.009</th><td>2.9671</td><td>2.9501</td><td>2.9764</td><td>3.1384</td></tr>
+            
+          </tbody>
+        </table>
+      </div>
+    </details>
+  </div>
+  
+  <div class="opt-view" data-x="Final fraction spent cooling down (%)" data-y="Validation loss above linear decay (nats/token)"
+       data-scale="linear" data-points="false" data-zero="true">
+    <p class="opt-source"><strong class="opt-fallback">Length of cooldown. </strong>Stanford staff runs. After warmup, WSD holds the peak rate, then decreases it linearly over the final fraction shown. The reference decreases linearly immediately after warmup. Values are published differences. <a href="https://github.com/deep-learning-alchemy/deep-learning-alchemy.github.io/blob/1aeb821f678780e7ae6655ea12042458df6a4200/quiz-basics.js#L88-L106">Stanford CS312 · cooldown experiment</a>.</p>
+    <details class="opt-table"><summary>Read the data table</summary>
+      <div class="opt-table-scroll" role="region" tabindex="0" aria-label="Length of cooldown data">
+        <table>
+          <caption>Length of cooldown · Validation loss above linear decay (nats/token)</caption>
+          <thead><tr><th scope="col">Final fraction spent cooling down (%)</th><th scope="col">WSD minus linear</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">2</th><td>0.085</td></tr>
+            <tr><th scope="row">5</th><td>0.051</td></tr>
+            <tr><th scope="row">10</th><td>0.030</td></tr>
+            <tr><th scope="row">20</th><td>0.009</td></tr>
+            
+          </tbody>
+        </table>
+      </div>
+    </details>
+  </div>
+  
+</figure>
+
+
+<p>Two more comparisons are worth trying in this figure. Under <em>Batch size × learning rate</em>, the lowest observed point shifts from LR 0.0015 at batch 16 to 0.003 at batch 64. A neighboring setting at batch 16 is just 0.0001 away in loss, which makes an exact optimum hard to locate. Under <em>Weight decay × learning rate</em>, the lowest-loss tested decay shifts from 1.0 at LR 0.001 to 0.1 at LR 0.009. Their products are close, as the per-step shrinkage formula suggests. Each comparison covers a finite grid and a particular token budget. <a href="https://github.com/Suzehva/cs312_assignments/blob/3212d1b0511f6c327f1ae4cb923a84c790011904/experiments/a1_basics/RESULTS.md?plain=1#L324-L368">Replication tables</a>.</p>
+
+<p>The <em>Length of cooldown</em> view asks how late the learning-rate decrease can start. Stanford’s WSD run that cooled down over the last 2% of updates finished 0.085 nats/token above the linear reference. Allowing the final 20% for cooldown narrowed the gap to 0.009. Here “decay” is the schedule for \(\eta_t\). Weight decay is the shrinkage controlled by \(\lambda\). <a href="https://github.com/deep-learning-alchemy/deep-learning-alchemy.github.io/blob/1aeb821f678780e7ae6655ea12042458df6a4200/quiz-basics.js#L88-L106">Staff cooldown experiment</a>.</p>
+
+<h2 id="noise">Reading a noisy loss curve</h2>
+<p>A training plot can answer three different questions. <strong>Trend</strong> asks whether the loss is falling over many updates. <strong>Jitter</strong> measures the step-to-step fluctuations around that trend. <strong>Run-to-run variation</strong> asks how much the endpoint changes if I repeat training. Smoothing helps with the first question. For the other two, I need the original observations and the definition of the statistic.</p>
+
+<p>Stanford’s quiz subtracts a centered 51-step mean from each training loss and takes the standard deviation of the residuals over the final 2,000 steps. Jitter was 0.0769, 0.0404 and 0.0198 for batches of 16, 64 and 256 sequences. Quadrupling the batch roughly halved the jitter here, consistent with averaging noisy batch losses. For a different statistic, the same quiz key reports a standard deviation of 0.002915 across ten <em>final validation losses</em> when both seeds were varied. Those two standard deviations answer different questions. <a href="https://github.com/deep-learning-alchemy/deep-learning-alchemy.github.io/blob/1aeb821f678780e7ae6655ea12042458df6a4200/quiz-basics.js#L7-L65">Staff definitions and measurements</a>.</p>
+
+<figure class="opt-figure" id="fig-noise" aria-labelledby="title-noise">
+  <figcaption id="title-noise">How large is the noise in a loss measurement?</figcaption>
+  <div class="opt-interaction" hidden>
+    <label class="opt-choice">View
+      <select>
+        <option value="0">Jitter within a run</option><option value="1">Final losses across seeds</option>
+      </select>
+    </label>
+    <div class="opt-legend" aria-label="Plotted series"></div>
+    <p class="opt-y-label"></p>
+    <div class="opt-plot"></div>
+    <p class="opt-x-label"></p>
+    <div class="opt-inspect">
+      <label for="inspect-noise">Inspect a point</label>
+      <input id="inspect-noise" type="range" min="0" step="1" value="0">
+      <div class="opt-reading" aria-live="polite" aria-atomic="true"></div>
+    </div>
+  </div>
+  
+  <div class="opt-view" data-x="Sequences per update" data-y="SD of training-loss residual (nats/token)"
+       data-scale="log" data-points="false" data-zero="true">
+    <p class="opt-source"><strong class="opt-fallback">Jitter within a run. </strong>Stanford subtracts a centered 51-update running mean from per-step training loss and measures the standard deviation over the last 2,000 updates. The token budget is fixed. <a href="https://github.com/deep-learning-alchemy/deep-learning-alchemy.github.io/blob/1aeb821f678780e7ae6655ea12042458df6a4200/quiz-basics.js#L45-L66">Stanford CS312 · batch-size experiment</a>.</p>
+    <details class="opt-table"><summary>Read the data table</summary>
+      <div class="opt-table-scroll" role="region" tabindex="0" aria-label="Jitter within a run data">
+        <table>
+          <caption>Jitter within a run · SD of training-loss residual (nats/token)</caption>
+          <thead><tr><th scope="col">Sequences per update</th><th scope="col">Late-training jitter</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">16</th><td>0.0769</td></tr>
+            <tr><th scope="row">64</th><td>0.0404</td></tr>
+            <tr><th scope="row">256</th><td>0.0198</td></tr>
+            
+          </tbody>
+        </table>
+      </div>
+    </details>
+  </div>
+  
+  <div class="opt-view" data-x="Paired model and data seed" data-y="Final validation loss (nats/token)"
+       data-scale="linear" data-points="true" data-zero="false">
+    <p class="opt-source"><strong class="opt-fallback">Final losses across seeds. </strong>Ten default-recipe endpoints from the independent replication. Both seeds change together, kernels are nondeterministic, and hardware can vary. Dots are separate training runs. <a href="https://github.com/Suzehva/cs312_assignments/blob/3212d1b0511f6c327f1ae4cb923a84c790011904/experiments/a1_basics/RESULTS.md?plain=1#L1361-L1375">Independent d8 replication · run table</a>.</p>
+    <details class="opt-table"><summary>Read the data table</summary>
+      <div class="opt-table-scroll" role="region" tabindex="0" aria-label="Final losses across seeds data">
+        <table>
+          <caption>Final losses across seeds · Final validation loss (nats/token)</caption>
+          <thead><tr><th scope="col">Paired model and data seed</th><th scope="col">Endpoint</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">1</th><td>2.9276</td></tr>
+            <tr><th scope="row">2</th><td>2.9307</td></tr>
+            <tr><th scope="row">3</th><td>2.9286</td></tr>
+            <tr><th scope="row">4</th><td>2.9257</td></tr>
+            <tr><th scope="row">5</th><td>2.9288</td></tr>
+            <tr><th scope="row">6</th><td>2.9295</td></tr>
+            <tr><th scope="row">7</th><td>2.9329</td></tr>
+            <tr><th scope="row">8</th><td>2.9333</td></tr>
+            <tr><th scope="row">9</th><td>2.9329</td></tr>
+            <tr><th scope="row">10</th><td>2.9287</td></tr>
+            
+          </tbody>
+        </table>
+      </div>
+    </details>
+  </div>
+  
+</figure>
+
+
+<p><strong>Is an isolated spike an optimizer problem?</strong> An unusually difficult batch can give a tall training-loss point even along a stable trajectory. Check whether the same batch spikes in another run and whether loss on a fixed validation batch also rises. For instability, inspect the gradient norm before clipping, the update norm, the learning rate and the next few steps. An independent d8 log counted one late residual above five standard deviations for the default recipe and 21 for LR 0.009 with decay 1.0. Both settings changed in that comparison, so a follow-up sweep is needed to assign the cause. <a href="https://github.com/Suzehva/cs312_assignments/blob/3212d1b0511f6c327f1ae4cb923a84c790011904/experiments/a1_basics/RESULTS.md?plain=1#L1316-L1343">Spike definition and counts</a>.</p>
+
+<p>For a small claimed improvement, compare recipes A and B at matching initialization and data-order seeds. Record \(d_s=L_{A,s}-L_{B,s}\) on the same validation set. Report the individual differences and their mean. With independent seed pairs, their standard error is \(s_d/\sqrt n\), where \(s_d\) is the sample standard deviation of the differences. Initialization, data order, kernel nondeterminism and hardware can all affect reproducibility. A deterministic repeat and a fresh-seed repeat answer different experimental questions. <a href="https://proceedings.mlr.press/v139/summers21a.html">Summers and Dinneen on training instability</a>.</p>
+
+<h2 id="one-token">Changing one training token</h2>
+<p>Stanford ran two deterministic copies of the same recipe. Within each pair, the only edit was one token in the first batch. They repeated the comparison at five paired seeds and two peak learning rates. At LR 0.003 the mean <em>absolute</em> final validation-loss gap was 0.001230. At LR 0.009 it was 0.006651. The absolute value measures sensitivity. It discards which run did better. The peak training gap is a different measurement again, taken at the point of largest separation anywhere in the trajectory. <a href="https://deep-learning-alchemy.github.io/assets/quizzes/basics_answer_slides.pdf#page=47">Stanford’s five-seed table</a>.</p>
+
+<figure class="opt-figure" id="fig-token" aria-labelledby="title-token">
+  <figcaption id="title-token">What does changing one training token do?</figcaption>
+  <div class="opt-interaction" hidden>
+    <label class="opt-choice">View
+      <select>
+        <option value="0">Final validation gap</option><option value="1">Peak training gap</option>
+      </select>
+    </label>
+    <div class="opt-legend" aria-label="Plotted series"></div>
+    <p class="opt-y-label"></p>
+    <div class="opt-plot"></div>
+    <p class="opt-x-label"></p>
+    <div class="opt-inspect">
+      <label for="inspect-token">Inspect a point</label>
+      <input id="inspect-token" type="range" min="0" step="1" value="0">
+      <div class="opt-reading" aria-live="polite" aria-atomic="true"></div>
+    </div>
+  </div>
+  
+  <div class="opt-view" data-x="Paired seed" data-y="Absolute final validation gap (nats/token)"
+       data-scale="linear" data-points="true" data-zero="true">
+    <p class="opt-source"><strong class="opt-fallback">Final validation gap. </strong>A dot compares two otherwise identical deterministic runs within a seed. The source’s five-pair means are 0.001230 and 0.006651 respectively. <a href="https://deep-learning-alchemy.github.io/assets/quizzes/basics_answer_slides.pdf#page=47">Stanford CS312 · five-seed table, slide 47</a>.</p>
+    <details class="opt-table"><summary>Read the data table</summary>
+      <div class="opt-table-scroll" role="region" tabindex="0" aria-label="Final validation gap data">
+        <table>
+          <caption>Final validation gap · Absolute final validation gap (nats/token)</caption>
+          <thead><tr><th scope="col">Paired seed</th><th scope="col">LR 0.003</th><th scope="col">LR 0.009</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">42</th><td>0.002311</td><td>0.005198</td></tr>
+            <tr><th scope="row">43</th><td>0.000101</td><td>0.006462</td></tr>
+            <tr><th scope="row">44</th><td>0.000843</td><td>0.013318</td></tr>
+            <tr><th scope="row">45</th><td>0.001595</td><td>0.005411</td></tr>
+            <tr><th scope="row">46</th><td>0.001298</td><td>0.002864</td></tr>
+            
+          </tbody>
+        </table>
+      </div>
+    </details>
+  </div>
+  
+  <div class="opt-view" data-x="Paired seed" data-y="Peak absolute training gap (nats/token)"
+       data-scale="linear" data-points="true" data-zero="true">
+    <p class="opt-source"><strong class="opt-fallback">Peak training gap. </strong>For each pair, Stanford takes the largest absolute training-loss gap over all steps. The source’s five-pair means are 0.05463 and 0.08817 respectively. <a href="https://deep-learning-alchemy.github.io/assets/quizzes/basics_answer_slides.pdf#page=47">Stanford CS312 · five-seed table, slide 47</a>.</p>
+    <details class="opt-table"><summary>Read the data table</summary>
+      <div class="opt-table-scroll" role="region" tabindex="0" aria-label="Peak training gap data">
+        <table>
+          <caption>Peak training gap · Peak absolute training gap (nats/token)</caption>
+          <thead><tr><th scope="col">Paired seed</th><th scope="col">LR 0.003</th><th scope="col">LR 0.009</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">42</th><td>0.06251</td><td>0.10270</td></tr>
+            <tr><th scope="row">43</th><td>0.04615</td><td>0.05200</td></tr>
+            <tr><th scope="row">44</th><td>0.06397</td><td>0.15840</td></tr>
+            <tr><th scope="row">45</th><td>0.05937</td><td>0.06940</td></tr>
+            <tr><th scope="row">46</th><td>0.04115</td><td>0.05838</td></tr>
+            
+          </tbody>
+        </table>
+      </div>
+    </details>
+  </div>
+  
+</figure>
+
+
+<p>Why can a single edit matter after the edited batch is gone? Let \(\delta_t\) be the difference between the two parameter vectors. On a subsequent shared batch, linearizing a plain SGD step gives \(\delta_t\approx(I-\eta_t H_t)\delta_{t-1}\), with \(H_t\) the Hessian of that batch loss near the reference trajectory. Each later step acts on the difference already present. Some directions expand, others contract. For Adam, the state also contains \(m_t\) and \(v_t\). This calculation gives a mechanism for sensitivity. Predicting the observed loss gap requires knowing the trajectory and how the held-out loss changes along it.</p>
+
+<p>There is a second experiment I find helpful. Tushar Aggarwal added random noise directly to the weights at selected checkpoints. He reports that even a relative perturbation of \(10^{-6}\) at initialization grew to the scale of a seed change. At step 1,000 the final gap was much smaller, and perturbations from step 4,000 onward showed little growth in his runs. Later edits also have fewer remaining updates and encounter a different schedule. The timing experiment leaves open how much each factor contributed. <a href="https://medium.com/@tushar.aggarwal53/what-a-35m-parameter-language-model-taught-me-about-doing-empirical-ml-research-216e158c7b10">Aggarwal’s perturbation experiments</a>.</p>
+
+<h2 id="inside">Weights, activations and gradients</h2>
+<p>In a linear layer \(h=Wx\), \(W\) is a learned <strong>weight</strong> matrix, \(h\) is an <strong>activation</strong> produced on this input, and \(\partial L/\partial W\) is a <strong>gradient</strong> supplied by backpropagation. Each can be summarized by its root mean square, \(\operatorname{RMS}(z)=\sqrt{\sum_i z_i^2/n}\), over its \(n\) entries. An activation measurement also depends on the examples used to produce it.</p>
+
+<p>The first view fixes training time. Near step 4,700, the residual-stream activation RMS grew from <strong>7.9 in block 1 to 38.5 in block 8</strong>. The second view fixes the block. In block 8 the same statistic went <strong>15.3 → 38.5 → 23.7</strong> across the three checkpoints. These are two readings of the very same table. The other views show actual end-of-training parameter and gradient measurements as the peak LR varies. <a href="https://github.com/Suzehva/cs312_assignments/blob/3212d1b0511f6c327f1ae4cb923a84c790011904/experiments/a1_basics/RESULTS.md?plain=1#L722-L778">Block and global RMS measurements</a>.</p>
+
+<figure class="opt-figure" id="fig-norms" aria-labelledby="title-norms">
+  <figcaption id="title-norms">What grows across blocks, and what changes over training?</figcaption>
+  <div class="opt-interaction" hidden>
+    <label class="opt-choice">View
+      <select>
+        <option value="0">Across eight blocks</option><option value="1">Across three checkpoints</option><option value="2">Final weight RMS</option><option value="3">Final gradient RMS</option>
+      </select>
+    </label>
+    <div class="opt-legend" aria-label="Plotted series"></div>
+    <p class="opt-y-label"></p>
+    <div class="opt-plot"></div>
+    <p class="opt-x-label"></p>
+    <div class="opt-inspect">
+      <label for="inspect-norms">Inspect a point</label>
+      <input id="inspect-norms" type="range" min="0" step="1" value="0">
+      <div class="opt-reading" aria-live="polite" aria-atomic="true"></div>
+    </div>
+  </div>
+  
+  <div class="opt-view" data-x="Transformer block" data-y="Block-output activation RMS"
+       data-scale="linear" data-points="false" data-zero="true">
+    <p class="opt-source"><strong class="opt-fallback">Across eight blocks. </strong>Each line fixes one checkpoint. Each dot measures the residual stream leaving a block in the same default d8 run. <a href="https://github.com/Suzehva/cs312_assignments/blob/3212d1b0511f6c327f1ae4cb923a84c790011904/experiments/a1_basics/RESULTS.md?plain=1#L722-L760">Independent d8 replication · run table</a>.</p>
+    <details class="opt-table"><summary>Read the data table</summary>
+      <div class="opt-table-scroll" role="region" tabindex="0" aria-label="Across eight blocks data">
+        <table>
+          <caption>Across eight blocks · Block-output activation RMS</caption>
+          <thead><tr><th scope="col">Transformer block</th><th scope="col">Step 100</th><th scope="col">Step ≈4,700</th><th scope="col">Step 9,300</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">1</th><td>6.5</td><td>7.9</td><td>4.6</td></tr>
+            <tr><th scope="row">2</th><td>7.8</td><td>10.0</td><td>5.6</td></tr>
+            <tr><th scope="row">3</th><td>8.8</td><td>12.8</td><td>7.5</td></tr>
+            <tr><th scope="row">4</th><td>9.8</td><td>15.4</td><td>9.0</td></tr>
+            <tr><th scope="row">5</th><td>11.0</td><td>18.4</td><td>10.9</td></tr>
+            <tr><th scope="row">6</th><td>12.3</td><td>23.3</td><td>14.2</td></tr>
+            <tr><th scope="row">7</th><td>13.7</td><td>29.8</td><td>18.7</td></tr>
+            <tr><th scope="row">8</th><td>15.3</td><td>38.5</td><td>23.7</td></tr>
+            
+          </tbody>
+        </table>
+      </div>
+    </details>
+  </div>
+  
+  <div class="opt-view" data-x="Optimizer step" data-y="Block-output activation RMS"
+       data-scale="linear" data-points="false" data-zero="true">
+    <p class="opt-source"><strong class="opt-fallback">Across three checkpoints. </strong>The same observations, read over training time. The middle checkpoint is reported as approximately step 4,700. Only these three snapshots are shown. <a href="https://github.com/Suzehva/cs312_assignments/blob/3212d1b0511f6c327f1ae4cb923a84c790011904/experiments/a1_basics/RESULTS.md?plain=1#L722-L760">Independent d8 replication · run table</a>.</p>
+    <details class="opt-table"><summary>Read the data table</summary>
+      <div class="opt-table-scroll" role="region" tabindex="0" aria-label="Across three checkpoints data">
+        <table>
+          <caption>Across three checkpoints · Block-output activation RMS</caption>
+          <thead><tr><th scope="col">Optimizer step</th><th scope="col">Block 1</th><th scope="col">Block 4</th><th scope="col">Block 8</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">100</th><td>6.5</td><td>9.8</td><td>15.3</td></tr>
+            <tr><th scope="row">4700</th><td>7.9</td><td>15.4</td><td>38.5</td></tr>
+            <tr><th scope="row">9300</th><td>4.6</td><td>9.0</td><td>23.7</td></tr>
+            
+          </tbody>
+        </table>
+      </div>
+    </details>
+  </div>
+  
+  <div class="opt-view" data-x="Peak learning rate" data-y="Global parameter RMS"
+       data-scale="log" data-points="false" data-zero="true">
+    <p class="opt-source"><strong class="opt-fallback">Final weight RMS. </strong>Global parameter RMS at the end of five separate learning-rate runs. Batch, schedule and decay follow the replication’s defaults. <a href="https://github.com/Suzehva/cs312_assignments/blob/3212d1b0511f6c327f1ae4cb923a84c790011904/experiments/a1_basics/RESULTS.md?plain=1#L762-L778">Independent d8 replication · run table</a>.</p>
+    <details class="opt-table"><summary>Read the data table</summary>
+      <div class="opt-table-scroll" role="region" tabindex="0" aria-label="Final weight RMS data">
+        <table>
+          <caption>Final weight RMS · Global parameter RMS</caption>
+          <thead><tr><th scope="col">Peak learning rate</th><th scope="col">Weight RMS</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">0.0003</th><td>0.042</td></tr>
+            <tr><th scope="row">0.001</th><td>0.052</td></tr>
+            <tr><th scope="row">0.003</th><td>0.089</td></tr>
+            <tr><th scope="row">0.009</th><td>0.162</td></tr>
+            <tr><th scope="row">0.027</th><td>0.371</td></tr>
+            
+          </tbody>
+        </table>
+      </div>
+    </details>
+  </div>
+  
+  <div class="opt-view" data-x="Peak learning rate" data-y="Global gradient RMS"
+       data-scale="log" data-points="false" data-zero="true">
+    <p class="opt-source"><strong class="opt-fallback">Final gradient RMS. </strong>The end-of-training global gradient RMS from the same five learning-rate runs. <a href="https://github.com/Suzehva/cs312_assignments/blob/3212d1b0511f6c327f1ae4cb923a84c790011904/experiments/a1_basics/RESULTS.md?plain=1#L762-L778">Independent d8 replication · run table</a>.</p>
+    <details class="opt-table"><summary>Read the data table</summary>
+      <div class="opt-table-scroll" role="region" tabindex="0" aria-label="Final gradient RMS data">
+        <table>
+          <caption>Final gradient RMS · Global gradient RMS</caption>
+          <thead><tr><th scope="col">Peak learning rate</th><th scope="col">Gradient RMS</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">0.0003</th><td>7.6e-5</td></tr>
+            <tr><th scope="row">0.001</th><td>3.7e-5</td></tr>
+            <tr><th scope="row">0.003</th><td>2.3e-5</td></tr>
+            <tr><th scope="row">0.009</th><td>1.7e-5</td></tr>
+            <tr><th scope="row">0.027</th><td>1.3e-5</td></tr>
+            
+          </tbody>
+        </table>
+      </div>
+    </details>
+  </div>
+  
+</figure>
+
+
+<p>Why might the block output grow with depth? A residual block adds its branch output \(r\) to its input \(h\). For vectors of width \(d\), the exact identity is</p>
+<div class="opt-equation">\[
+\operatorname{RMS}^2(h+r)
+=\operatorname{RMS}^2(h)+\operatorname{RMS}^2(r)+2h^\top r/d.
+\]</div>
+<p>The branch contributes energy, and its alignment with the incoming stream determines the cross term. A strongly opposing branch can shrink the stream. To explain a particular layer’s increase, measure both the branch RMS and the inner product. The weight matrices have their own depth profiles. In this replication the query-projection weight RMS was roughly flat across depth, while the attention output projection and MLP projections grew. A growing activation alone cannot identify which weight matrix changed. <a href="https://github.com/Suzehva/cs312_assignments/blob/3212d1b0511f6c327f1ae4cb923a84c790011904/experiments/a1_basics/RESULTS.md?plain=1#L735-L758">Module-by-module observations</a>.</p>
+
+<h2 id="scaling">Predicting a larger model</h2>
+<p>A common empirical fit is \(L(x)=c+ax^{-b}\), with \(a,b>0\). Say what \(x\) is. It could be model size at fixed training tokens or training tokens at fixed model size. A dense Transformer’s leading training-compute estimate is often written \(C\approx6ND\), with \(N\) a parameter count and \(D\) processed tokens. Holding \(ND\) fixed approximately matches this part of compute. Sequence length, attention cost, and the convention for counting embeddings can affect a comparison. <a href="https://arxiv.org/abs/2203.15556">Hoffmann et al. on compute matching</a> · <a href="https://arxiv.org/abs/2406.19146">Porian et al. on accounting choices</a>.</p>
+
+<p>The fitted floor \(c\) is the model’s extrapolated limit within this recipe. Doubling \(x\) multiplies the remaining gap \(L(x)-c\) by \(2^{-b}\). The raw decrease in loss is \(ax^{-b}(1-2^{-b})\), which gets smaller with scale even along a perfectly smooth curve. Several combinations of floor and exponent can fit a short range closely and predict different endpoints. I would reserve a larger measured point before trusting the extrapolation. <a href="https://arxiv.org/abs/2001.08361">Kaplan et al. on language-model scaling</a>.</p>
+
+<p><strong>Try a prediction.</strong> In Stanford’s depth-4 and depth-6 pilots, high LR incurred a smaller penalty than dropout. Both effects are measured against the baseline at each depth. Which penalty is smaller at depth 16? Select <em>Reveal depth 16</em> to compare. All runs saw the same number of tokens. Width increased along with depth, so the experiment tests a family of model sizes. <a href="https://github.com/deep-learning-alchemy/deep-learning-alchemy.github.io/blob/1aeb821f678780e7ae6655ea12042458df6a4200/quiz-basics.js#L196-L262">Staff scaling experiment</a>.</p>
+
+<figure class="opt-figure" id="fig-scale" aria-labelledby="title-scale">
+  <figcaption id="title-scale">Can the smaller models predict the recipe ranking?</figcaption>
+  <div class="opt-interaction" hidden>
+    <label class="opt-choice">View
+      <select>
+        <option value="0">Pilot depths</option><option value="1">Reveal depth 16</option>
+      </select>
+    </label>
+    <div class="opt-legend" aria-label="Plotted series"></div>
+    <p class="opt-y-label"></p>
+    <div class="opt-plot"></div>
+    <p class="opt-x-label"></p>
+    <div class="opt-inspect">
+      <label for="inspect-scale">Inspect a point</label>
+      <input id="inspect-scale" type="range" min="0" step="1" value="0">
+      <div class="opt-reading" aria-live="polite" aria-atomic="true"></div>
+    </div>
+  </div>
+  
+  <div class="opt-view" data-x="Model depth" data-y="Loss above same-depth baseline (nats/token)"
+       data-scale="linear" data-points="true" data-zero="true">
+    <p class="opt-source"><strong class="opt-fallback">Pilot depths. </strong>These are measured final validation gaps at two pilot sizes. Depth and width grow together. The baseline uses peak learning rate 0.003 and linear decay. <a href="https://github.com/deep-learning-alchemy/deep-learning-alchemy.github.io/blob/1aeb821f678780e7ae6655ea12042458df6a4200/quiz-basics.js#L196-L262">Stanford CS312 · model-size pilots and held-out results</a>.</p>
+    <details class="opt-table"><summary>Read the data table</summary>
+      <div class="opt-table-scroll" role="region" tabindex="0" aria-label="Pilot depths data">
+        <table>
+          <caption>Pilot depths · Loss above same-depth baseline (nats/token)</caption>
+          <thead><tr><th scope="col">Model depth</th><th scope="col">Constant LR</th><th scope="col">Dropout 0.2</th><th scope="col">LR 0.03</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">4</th><td>0.125</td><td>0.156</td><td>0.023</td></tr>
+            <tr><th scope="row">6</th><td>0.187</td><td>0.161</td><td>0.056</td></tr>
+            
+          </tbody>
+        </table>
+      </div>
+    </details>
+  </div>
+  
+  <div class="opt-view" data-x="Model depth" data-y="Loss above same-depth baseline (nats/token)"
+       data-scale="linear" data-points="true" data-zero="true">
+    <p class="opt-source"><strong class="opt-fallback">Reveal depth 16. </strong>Depth 16 uses the same 614.4M-token budget. The answer key reports the depth-16 gaps to three decimal places. No values between these depths were inferred for this figure. <a href="https://github.com/deep-learning-alchemy/deep-learning-alchemy.github.io/blob/1aeb821f678780e7ae6655ea12042458df6a4200/quiz-basics.js#L196-L262">Stanford CS312 · model-size pilots and held-out results</a>.</p>
+    <details class="opt-table"><summary>Read the data table</summary>
+      <div class="opt-table-scroll" role="region" tabindex="0" aria-label="Reveal depth 16 data">
+        <table>
+          <caption>Reveal depth 16 · Loss above same-depth baseline (nats/token)</caption>
+          <thead><tr><th scope="col">Model depth</th><th scope="col">Constant LR</th><th scope="col">Dropout 0.2</th><th scope="col">LR 0.03</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">4</th><td>0.125</td><td>0.156</td><td>0.023</td></tr>
+            <tr><th scope="row">6</th><td>0.187</td><td>0.161</td><td>0.056</td></tr>
+            <tr><th scope="row">16</th><td>0.244</td><td>0.058</td><td>0.122</td></tr>
+            
+          </tbody>
+        </table>
+      </div>
+    </details>
+  </div>
+  
+</figure>
+
+
+<details class="opt-aside"><summary>What happened at the held-out size?</summary>
+<p>The ranking reversed. At depth 16 the reported excess loss was about 0.058 for dropout and 0.122 for high LR. A third recipe, constant LR, had a penalty of about 0.244. Each number uses the same-depth baseline as its reference. <a href="https://github.com/deep-learning-alchemy/deep-learning-alchemy.github.io/blob/1aeb821f678780e7ae6655ea12042458df6a4200/quiz-basics.js#L247-L262">Held-out measurements</a>.</p>
+</details>
+
+<p>Three changes can upset a scaling forecast. Repeating the same corpus changes the amount of fresh information per processed token. Changing training context with depth changes how closely the pilots match the evaluation context. And a rate that works at small scale can produce unstable attention scores at larger scale. In the staff’s separate d4-to-d9 intervention, the validation-loss change was about \(+0.608\) with query/key normalization removed and LR set to 0.006. The ordinary recipe’s change was about \(-0.41\). Since both normalization and LR changed, this measures the combined recipe. <a href="https://www.jmlr.org/papers/v26/24-1000.html">Repeated-data study</a> · <a href="https://deep-learning-alchemy.github.io/assets/assignments/a1_basics.pdf#page=11">Context-length pilots</a> · <a href="https://github.com/deep-learning-alchemy/deep-learning-alchemy.github.io/blob/1aeb821f678780e7ae6655ea12042458df6a4200/quiz-basics.js#L196-L262">Normalization intervention</a>.</p>
+
+<h2 id="optimizer-design">Why Muon and AdamH take different steps</h2>
+<p>The question I started with also applies to optimizer design. How much can be derived, and how much has to be measured? Muon provides a clean example. For a hidden-layer matrix, let \(M\) be the momentum direction. Suppose I want the most negative first-order change \(\langle M,\Delta W\rangle\) subject to \(\lVert\Delta W\rVert_{\rm op}\le\eta\). This bounds the change \(\lVert\Delta W x\rVert\) for every unit input \(x\). For a compact singular value decomposition \(M=U\Sigma V^\top\), one exact minimizer is \(-\eta UV^\top\). Its inner product with \(M\) is \(-\eta\sum_i\sigma_i\), which attains the bound. Muon approximates this matrix direction with a Newton–Schulz iteration. The operator-norm constraint is a design choice. Optimality of this one linearized step still leaves the training outcome to be measured. <a href="https://kellerjordan.github.io/posts/muon/">Jordan’s Muon derivation</a> · <a href="https://arxiv.org/abs/2409.20325">Bernstein and Newhouse on optimizer geometry</a>.</p>
+
+<details class="opt-aside"><summary>How AdamH constrains a projection matrix</summary>
+<p>In the Delphi recipe, AdamH means <em>Adam with Hyperball</em>. For a projection matrix \(W\) and a nonzero Adam direction \(u\), the first operation rescales the step relative to the matrix. The second restores the matrix’s Frobenius norm.</p>
+<div class="opt-equation">\[
+\widetilde W=W-\eta\,\frac{\lVert W\rVert_F}{\lVert u\rVert_F}u,
+\qquad W_{\rm next}=\frac{\lVert W\rVert_F}{\lVert\widetilde W\rVert_F}\widetilde W .
+\]</div>
+<p>The Frobenius norm is the square root of the sum of squared entries. The second equation keeps it at its initial value through training, while the direction of the matrix can change. AdamW, Muon and AdamH encode different choices about which changes should be cheap. Comparing complete recipes requires each optimizer’s tuning, parameter groups, schedule and compute budget. <a href="https://openathena.ai/blog/delphi/">Delphi’s AdamH update and experiments</a>.</p>
+</details>
+
+<p>If I had one more pair of runs to spend on the warmup result, I would repeat the two learning rates at 10% warmup with a new matched seed. The quadratic calculation explains how a step can overshoot. The d8 sweep shows a ranking reversal. A second pair would tell me whether that smaller, late-warmup advantage repeats. Each answers a question the other two leave open.</p>
+</div>
+
+<script>
+/* Each graph reads the same HTML table that readers can inspect without JavaScript. */
+(() => {
+  "use strict";
+  const svgNS = "http://www.w3.org/2000/svg";
+  const colors = ["#00685f", "#a34a19", "#554999", "#286c96"];
+  const dash = ["", "7 4", "3 3", "11 3 2 3"];
+  const formatter = new Intl.NumberFormat("en", { maximumSignificantDigits: 7 });
+
+  function svgElement(tag, attributes, parent, label) {
+    const node = document.createElementNS(svgNS, tag);
+    for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, value);
+    if (label !== undefined) node.textContent = label;
+    parent.appendChild(node);
+    return node;
+  }
+
+  function marker(parent, x, y, series, size = 3.5) {
+    const style = { fill: "white", stroke: colors[series], "stroke-width": 1.8 };
+    if (series === 0) return svgElement("circle", { cx: x, cy: y, r: size, ...style }, parent);
+    if (series === 1) {
+      return svgElement("rect", { x: x-size, y: y-size, width: 2*size, height: 2*size, ...style }, parent);
+    }
+    const coords = series === 2
+      ? [[x,y-size-1],[x+size+1,y+size],[x-size-1,y+size]]
+      : [[x,y-size-1],[x+size+1,y],[x,y+size+1],[x-size-1,y]];
+    return svgElement("polygon", { points: coords.map(p => p.join(",")).join(" "), ...style }, parent);
+  }
+
+  function formatTick(value) {
+    if (value !== 0 && Math.abs(value) < 0.0001) return Number(value.toPrecision(3)).toExponential();
+    return formatter.format(value);
+  }
+
+  function yBounds(low, high, zero) {
+    if (zero) low = Math.min(0, low);
+    const span = high - low || Math.abs(low) * .05 || 1;
+    const magnitude = 10 ** Math.floor(Math.log10(span / 4));
+    const multiplier = [1, 2, 2.5, 5, 10].find(value => value * magnitude >= span / 4);
+    const step = multiplier * magnitude;
+    const floor = Math.floor(low / step) * step;
+    const ceiling = Math.max(floor + step, Math.ceil(high / step) * step);
+    const count = Math.round((ceiling - floor) / step);
+    return { floor, ceiling, ticks: Array.from({ length: count + 1 }, (_, i) => floor + i * step) };
+  }
+
+  function readView(element) {
+    const table = element.querySelector("table");
+    const rows = Array.from(table.tBodies[0].rows, row => {
+      const cells = Array.from(row.cells, cell => cell.textContent.trim());
+      return { x: Number(cells[0]), values: cells.slice(1) };
+    });
+    return {
+      ...element.dataset, element, rows,
+      labels: Array.from(table.tHead.rows[0].cells).slice(1).map(cell => cell.textContent.trim())
+    };
+  }
+
+  function mount(figure) {
+    const views = Array.from(figure.querySelectorAll(".opt-view"), readView);
+    const select = figure.querySelector("select");
+    const legend = figure.querySelector(".opt-legend");
+    const plot = figure.querySelector(".opt-plot");
+    const slider = figure.querySelector("input");
+    const reading = figure.querySelector(".opt-reading");
+    const title = figure.querySelector("figcaption").textContent.trim();
+    let view, visible, coordinates, cursor, selection;
+    let lastWidth = 0;
+
+    function showReading(index) {
+      selection = index;
+      slider.value = String(index);
+      const row = view.rows[index];
+      const position = view.x + " " + formatter.format(row.x);
+      const parts = [position, ...row.values.flatMap((v, i) => visible[i] ? [view.labels[i] + " · " + v] : [])];
+      slider.setAttribute("aria-valuetext", parts.join(", "));
+      reading.replaceChildren(...parts.map((part, i) => {
+        const item = document.createElement(i === 0 ? "strong" : "span");
+        item.textContent = part;
+        return item;
+      }));
+      if (cursor && coordinates) {
+        const x = coordinates[index];
+        cursor.setAttribute("x1", x);
+        cursor.setAttribute("x2", x);
+      }
+    }
+
+    function draw() {
+      const w = plot.clientWidth;
+      if (w < 1) return;
+      lastWidth = w;
+      const h = w < 430 ? 185 : 210;
+      const l = w < 430 ? 44 : 55, r = w - 25, top = 12, bottom = h - 25;
+      const svg = document.createElementNS(svgNS, "svg");
+      svg.setAttribute("viewBox", "0 0 " + w + " " + h);
+      svg.setAttribute("role", "img");
+      svg.setAttribute("aria-label", title + " " + select.selectedOptions[0].text + ". Values are available in the table below.");
+      const scale = view.scale === "log" ? Math.log : value => value;
+      const x0 = scale(view.rows[0].x), xn = scale(view.rows.at(-1).x);
+      coordinates = view.rows.map(row => l + 5 + (r - l - 10) * (scale(row.x) - x0) / (xn - x0 || 1));
+      const values = view.rows.flatMap(row => row.values.map(Number));
+      const { floor, ceiling, ticks } = yBounds(Math.min(...values), Math.max(...values), view.zero === "true");
+      const y = value => bottom - (bottom - top) * (value - floor) / (ceiling - floor);
+      const tickStyle = { fill: "#475b68", "font-size": 11, "font-family": "system-ui, sans-serif" };
+      for (const tick of ticks) {
+        svgElement("line", { x1: l, x2: r, y1: y(tick), y2: y(tick), stroke: "#dfe7e8" }, svg);
+        svgElement("text", { x: l-6, y: y(tick)+4, "text-anchor": "end", ...tickStyle }, svg, formatTick(tick));
+      }
+      // Reserve room for both endpoints, then fit interior tick labels at their real x coordinates.
+      const last = view.rows.length - 1;
+      let prevRight = -Infinity;
+      const lastLeft = coordinates[last] - 3.3 * formatTick(view.rows[last].x).length;
+      view.rows.forEach((row, i) => {
+        const label = formatTick(row.x), x = coordinates[i], half = 3.3 * label.length;
+        if (i > 0 && i < last && (x-half < prevRight+11 || x+half+11 > lastLeft)) return;
+        svgElement("text", { x, y: bottom+17, "text-anchor": "middle", ...tickStyle }, svg, label);
+        prevRight = x + half;
+      });
+      cursor = svgElement("line", { y1: top, y2: bottom, stroke: "#748a91", "stroke-dasharray": "2 3" }, svg);
+      view.labels.forEach((_, series) => {
+        if (!visible[series]) return;
+        const points = view.rows.map((row, i) => [coordinates[i], y(Number(row.values[series]))]);
+        if (view.points !== "true") {
+          svgElement("polyline", { points: points.map(p => p.join(",")).join(" "), fill: "none",
+            stroke: colors[series], "stroke-width": 1.9, "stroke-dasharray": dash[series],
+            "stroke-linejoin": "round" }, svg);
+        }
+        points.forEach(([x, height]) => marker(svg, x, height, series, points.length > 15 ? 2.2 : 3.5));
+      });
+      plot.replaceChildren(svg);
+      showReading(selection);
+    }
+
+    function drawLegend() {
+      legend.replaceChildren();
+      view.labels.forEach((label, i) => {
+        const interactive = view.labels.length > 1;
+        const key = document.createElement(interactive ? "button" : "span");
+        key.className = "opt-key";
+        const swatch = svgElement("svg", { viewBox: "0 0 24 16", class: "opt-key-icon", "aria-hidden": true }, key);
+        if (view.points !== "true") svgElement("line", { x1: 1, x2: 23, y1: 8, y2: 8, stroke: colors[i], "stroke-width": 2, "stroke-dasharray": dash[i] }, swatch);
+        marker(swatch, 12, 8, i, 3);
+        key.append(document.createTextNode(label));
+        if (interactive) {
+          key.type = "button";
+          key.setAttribute("aria-pressed", "true");
+          key.addEventListener("click", () => {
+            if (visible[i] && visible.filter(Boolean).length === 1) return;
+            visible[i] = !visible[i];
+            key.setAttribute("aria-pressed", String(visible[i]));
+            updateLegendState();
+            draw();
+          });
+        }
+        legend.append(key);
+      });
+      updateLegendState();
+    }
+
+    function updateLegendState() {
+      const onlyOne = visible.filter(Boolean).length === 1;
+      legend.querySelectorAll("button").forEach((key, i) => {
+        key.setAttribute("aria-disabled", String(onlyOne && visible[i]));
+      });
+    }
+
+    function choose() {
+      view = views[select.selectedIndex];
+      views.forEach(candidate => { candidate.element.hidden = candidate !== view; });
+      visible = view.labels.map(() => true);
+      selection = 0;
+      slider.max = String(view.rows.length - 1);
+      figure.querySelector(".opt-y-label").textContent = view.y;
+      figure.querySelector(".opt-x-label").textContent = view.x + (view.scale === "log" ? " (log scale)" : "");
+      drawLegend();
+      draw();
+    }
+
+    function inspectPointer(event) {
+      if (!coordinates) return;
+      const x = event.clientX - plot.getBoundingClientRect().left;
+      let closest = 0;
+      coordinates.forEach((coordinate, i) => {
+        if (Math.abs(coordinate-x) < Math.abs(coordinates[closest]-x)) closest = i;
+      });
+      if (closest !== selection) showReading(closest);
+    }
+
+    select.addEventListener("change", choose);
+    slider.addEventListener("input", () => showReading(Number(slider.value)));
+    plot.addEventListener("pointermove", inspectPointer);
+    plot.addEventListener("pointerdown", inspectPointer);
+    figure.querySelector(".opt-interaction").hidden = false;
+    figure.classList.add("opt-enhanced");
+    choose();
+    if ("ResizeObserver" in window) {
+      new ResizeObserver(() => { if (plot.clientWidth !== lastWidth) draw(); }).observe(plot);
+    } else {
+      window.addEventListener("resize", draw);
+    }
+  }
+
+  document.querySelectorAll(".opt-figure").forEach(mount);
+})();
+</script>
