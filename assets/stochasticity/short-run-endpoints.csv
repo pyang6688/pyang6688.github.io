@@ -1,0 +1,6 @@
+experiment,condition,completed_updates,training_sequences,validation_sequences,final_validation_loss
+initialization,model seed 42,128,8192,64,6.79575
+initialization,model seed 43,128,8192,64,5.94582
+initialization,model seed 44,128,8192,64,6.11513
+one-token edit,deterministic control,128,8192,64,6.79120
+one-token edit,deterministic edited,128,8192,64,6.80537
