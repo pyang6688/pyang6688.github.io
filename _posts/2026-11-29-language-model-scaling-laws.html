@@ -1,0 +1,819 @@
+---
+layout: post
+title: "How to read a language-model scaling law"
+permalink: /notes/language-model-scaling-laws/
+excerpt: "What doubling the data buys, why the best model can be smaller, and how to test a scaling forecast. Interactive figures from language-model training papers."
+---
+
+<style>
+.opt-notes {
+  --opt-ink: #172c3a;
+  --opt-muted: #455766;
+  --opt-border: #cedbdc;
+  --opt-teal: #00695f;
+  color: #202b32;
+  line-height: 1.65;
+}
+.opt-notes p { margin-bottom: 1.05em; }
+.opt-notes h2 { margin: 2.2em 0 .45em; line-height: 1.18; letter-spacing: -.025em; }
+.opt-notes h3 { margin: 1.5em 0 .4em; line-height: 1.28; }
+.opt-notes a { text-underline-offset: .14em; overflow-wrap: anywhere; }
+.opt-notes code { white-space: normal; overflow-wrap: anywhere; }
+.opt-notes .opt-opening { font-size: 1.12em; line-height: 1.55; }
+.opt-nav {
+  padding: .9em 0 1.1em;
+  margin: 1.4em 0 2.1em;
+  border-block: 1px solid var(--opt-border);
+}
+.opt-nav strong { color: var(--opt-ink); }
+.opt-nav ul { columns: 2; column-gap: 1.2em; margin: .3em 0 0 1.2em; }
+.opt-nav li { break-inside: avoid; line-height: 1.5; margin: .2em 0; }
+.opt-notes .opt-equation { overflow-x: auto; overflow-y: hidden; }
+.opt-notes .opt-aside {
+  padding: .7em 1em;
+  border-left: 3px solid #9ebfba;
+  background: #f5f8f7;
+  margin: 1.2em 0;
+}
+.opt-aside > :last-child { margin-bottom: 0; }
+.opt-aside > summary { color: #164d4b; cursor: pointer; font-weight: 600; }
+.opt-aside[open] > summary { margin-bottom: .65em; }
+.opt-figure {
+  margin: 1.45em 0 1.8em;
+  padding: clamp(13px, 3.5vw, 25px);
+  border: 1px solid var(--opt-border);
+  border-top: 3px solid var(--opt-teal);
+  border-radius: 5px;
+  background: #fff;
+  color: var(--opt-ink);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.opt-figure [hidden] { display: none !important; }
+.opt-figure figcaption { font-size: 1.23rem; font-weight: 650; line-height: 1.3; margin-bottom: .75em; }
+.opt-choice { display: flex; align-items: center; flex-wrap: wrap; gap: .55em; font-size: .88rem; font-weight: 600; }
+.opt-choice select {
+  font: inherit;
+  font-weight: 500;
+  color: #25474b;
+  background: #f5f9f8;
+  border: 1px solid #a6bdbb;
+  padding: .45em .6em;
+  border-radius: 4px;
+  max-width: 100%;
+}
+.opt-legend { display: flex; gap: .3em .55em; flex-wrap: wrap; margin: .8em 0; align-items: center; }
+.opt-key {
+  font: inherit;
+  font-size: .82rem;
+  display: inline-flex;
+  align-items: center;
+  gap: .35em;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  padding: .15em .3em;
+  background: transparent;
+  color: var(--opt-ink);
+}
+button.opt-key { cursor: pointer; }
+button.opt-key:hover { background: #eff5f4; }
+button.opt-key[aria-pressed="false"] { color: #546570; text-decoration: line-through; background: #f3f5f5; }
+.opt-key-icon { width: 23px; height: 16px; }
+.opt-figure .opt-y-label, .opt-figure .opt-x-label { font-size: .8rem; color: var(--opt-muted); line-height: 1.25; }
+.opt-figure .opt-y-label { margin: 0 0 .1em; }
+.opt-figure .opt-x-label { margin: .1em 0 .8em; text-align: center; }
+.opt-plot { width: 100%; min-width: 0; }
+.opt-plot svg { display: block; overflow: visible; touch-action: pan-y; width: 100%; }
+.opt-inspect {
+  display: grid;
+  grid-template-columns: auto minmax(55px, 1fr);
+  gap: .35em .8em;
+  align-items: center;
+  padding: .65em .8em;
+  border-radius: 4px;
+  background: #edf5f3;
+  font-size: .85rem;
+}
+.opt-inspect label { font-weight: 600; }
+.opt-inspect input { width: 100%; min-width: 0; margin: .5em 0; accent-color: var(--opt-teal); }
+.opt-reading { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: .1em .9em; }
+.opt-reading span { white-space: nowrap; }
+.opt-notes .opt-source { font-size: .86rem; color: var(--opt-muted); line-height: 1.48; margin: .9em 0 .55em; }
+.opt-table > summary { width: fit-content; font-size: .86rem; font-weight: 600; color: #205f5d; cursor: pointer; }
+.opt-table-scroll { overflow-x: auto; margin-top: .4em; }
+.opt-table table { width: 100%; border-collapse: collapse; color: var(--opt-ink); font-size: .83rem; margin: 0; }
+.opt-table caption { text-align: left; padding: .4em .25em; font-weight: 600; }
+.opt-table th, .opt-table td { text-align: right; padding: .25em .5em; }
+.opt-table th:first-child { text-align: left; }
+.opt-table thead th { background: #edf3f3; }
+.opt-enhanced .opt-fallback { display: none; }
+.opt-notes :focus-visible { outline: 2px solid #006c7d; outline-offset: 3px; }
+@media (max-width: 450px) {
+  .opt-nav ul { columns: 1; }
+  .opt-figure { margin-inline: 0; }
+  .opt-key { padding-inline: .1em; }
+}
+@media print {
+  .opt-choice, .opt-inspect, .opt-nav { display: none; }
+  .opt-figure { break-inside: avoid; }
+}
+</style>
+<div class="opt-notes">
+<p class="opt-opening">Given the same training budget, would you choose a code model with 6.37 billion parameters or one with 2.27 billion? Luo et al. trained both. The smaller model achieved lower validation loss. They also tried a still smaller model with 1.34 billion parameters, and loss rose again. To understand that middle ground, we need to ask what else changes when we change model size. <a href="https://aclanthology.org/2026.acl-long.1101.pdf#page=4">Luo et al., Table 1</a>.</p>
+
+<nav class="opt-nav" aria-label="Sections in this note"><ul>
+  <li><a href="#one-run">What one point represents</a></li>
+  <li><a href="#doubling">What doubling the data buys</a></li>
+  <li><a href="#two-methods">Comparing two training methods</a></li>
+  <li><a href="#compute">Kaplan, Chinchilla and fixed compute</a></li>
+  <li><a href="#context">Changing the context window</a></li>
+  <li><a href="#forecast">Testing a forecast at a larger scale</a></li>
+</ul></nav>
+
+<h2 id="one-run">What one point represents</h2>
+<p>A language model predicts the next token, a piece of text. If it assigns probability <i>p</i> to the token that actually comes next, its loss on that prediction is \(-\log p\). A confident, correct prediction has low loss. Averaging over target tokens in text set aside from training gives <strong>validation loss</strong>. For a fair comparison, use the same tokenizer, held-out text and scoring procedure. A loss on code and a loss on English prose answer different questions.</p>
+
+<p>A <strong>training curve</strong> follows one model through its updates. A <strong>scaling curve</strong> asks what happens as a chosen resource grows under a specified training recipe. A point can be one run’s final loss, a checkpoint, or the best result at a given budget. The choice matters.</p>
+
+<ul>
+  <li><strong>Model size \(N\)</strong> counts learned parameters. To isolate its effect, hold the training tokens fixed and compare different model sizes.</li>
+  <li><strong>Training tokens \(D\)</strong> count the tokens processed during training. To isolate their effect, hold the model size fixed. If text is repeated, also record the number of <em>unique</em> tokens.</li>
+  <li><strong>Compute \(C\)</strong> counts the arithmetic used in training. At fixed compute, making a dense model larger generally leaves enough budget to process fewer tokens.</li>
+  <li><strong>Context length</strong> limits how far back a prediction can look. A model can process billions of tokens in total while seeing only a short sequence at any one time. Its training window and its evaluation window can differ.</li>
+</ul>
+
+<h2 id="doubling">What doubling the data buys</h2>
+<p>Fix the model size and train copies on increasing amounts of data. A common way to summarize their losses is</p>
+<div class="opt-equation">\[
+L(D)=c+a(D/D_0)^{-b},\qquad a,b>0 .
+\]</div>
+<p>Here B means billion and T means trillion when attached to a count. Pick a reference token count \(D_0\). Then \(a\) is the gap between the starting loss and \(c\). The <strong>loss floor</strong> \(c\) is the value this fitted curve approaches as \(D\) grows with the model and recipe held fixed. It is an estimate beyond the observed data. Changing the model, the data distribution or the fitted equation can change the estimate.</p>
+
+<p><strong>What does the exponent \(b\) mean?</strong> Divide the gap after doubling by the gap before doubling. The ratio depends only on the exponent.</p>
+<div class="opt-equation">\[
+\frac{L(2D)-c}{L(D)-c}=2^{-b}.
+\]</div>
+<p>Luo et al. fitted code validation loss to 117 training runs spanning 0.2B–3.8B parameters and 2B–128B tokens. For a 200M-parameter model, their equation gives a floor of about 0.28034. At 8B tokens the fitted loss is 0.35076, leaving a gap of 0.07042. At 16B tokens the loss is 0.33546 and the gap is 0.05512. The model has closed about <strong>22% of its remaining gap</strong>. Its total loss fell by about <strong>4.4%</strong>. <a href="https://aclanthology.org/2026.acl-long.1101.pdf#page=4">Luo et al., Eq. 4</a>.</p>
+
+
+<figure class="opt-figure" id="fig-doubling" aria-labelledby="fig-title-doubling">
+  <figcaption id="fig-title-doubling">What changes when a code model sees twice as much data?</figcaption>
+  <div class="opt-interaction" hidden>
+    <label class="opt-choice">Show
+      <select>
+        <option value="0">Validation loss</option><option value="1">Gap remaining since 8B tokens</option>
+      </select>
+    </label>
+    <div class="opt-legend" aria-label="Plotted series"></div>
+    <p class="opt-y-label"></p>
+    <div class="opt-plot"></div>
+    <p class="opt-x-label"></p>
+    <div class="opt-inspect">
+      <label for="inspect-doubling">Inspect a point</label>
+      <input id="inspect-doubling" type="range" min="0" step="1" value="0">
+      <div class="opt-reading" aria-live="polite" aria-atomic="true"></div>
+    </div>
+  </div>
+  
+  
+  <div class="opt-view" data-x="Training tokens (billions)" data-y="Fitted validation loss"
+       data-scale="log" data-points="false"
+       >
+    <p class="opt-source"><strong class="opt-fallback">Validation loss. </strong>Values evaluated from the published Farseer equation. Each line holds model size fixed. The underlying study sampled the model–data grid.</p>
+    <details class="opt-table"><summary>Read the values</summary>
+      <div class="opt-table-scroll" role="region" tabindex="0" aria-label="What changes when a code model sees twice as much data? — Validation loss">
+        <table>
+          <caption>Validation loss · Fitted validation loss</caption>
+          <thead><tr><th scope="col">Training tokens (billions)</th><th scope="col">200M parameters</th><th scope="col">3.8B parameters</th></tr></thead>
+          <tbody><tr><th scope="row">8</th><td>0.3508</td><td>0.3163</td></tr><tr><th scope="row">16</th><td>0.3355</td><td>0.2997</td></tr><tr><th scope="row">32</th><td>0.3235</td><td>0.2850</td></tr><tr><th scope="row">64</th><td>0.3141</td><td>0.2721</td></tr><tr><th scope="row">128</th><td>0.3068</td><td>0.2608</td></tr></tbody>
+        </table>
+      </div>
+    </details>
+  </div>
+  
+  
+  <div class="opt-view" data-x="Training tokens (billions)" data-y="Share of the initial gap (%)"
+       data-scale="log" data-points="false"
+       data-yscale="log" data-yticks="32,40,50,64,80,100">
+    <p class="opt-source"><strong class="opt-fallback">Gap remaining since 8B tokens. </strong>Each model starts at 100% of its own gap at 8B tokens. Both axes are logarithmic, so a constant fraction per doubling appears as a straight line.</p>
+    <details class="opt-table"><summary>Read the values</summary>
+      <div class="opt-table-scroll" role="region" tabindex="0" aria-label="What changes when a code model sees twice as much data? — Gap remaining since 8B tokens">
+        <table>
+          <caption>Gap remaining since 8B tokens · Share of the initial gap (%)</caption>
+          <thead><tr><th scope="col">Training tokens (billions)</th><th scope="col">200M parameters</th><th scope="col">3.8B parameters</th></tr></thead>
+          <tbody><tr><th scope="row">8</th><td>100.0</td><td>100.0</td></tr><tr><th scope="row">16</th><td>78.3</td><td>88.1</td></tr><tr><th scope="row">32</th><td>61.3</td><td>77.7</td></tr><tr><th scope="row">64</th><td>47.9</td><td>68.4</td></tr><tr><th scope="row">128</th><td>37.5</td><td>60.3</td></tr></tbody>
+        </table>
+      </div>
+    </details>
+  </div>
+  
+  <p class="opt-source"><a href="https://aclanthology.org/2026.acl-long.1101.pdf#page=4">Luo et al. · Eq. 4 and Figure 3</a></p>
+</figure>
+
+
+<p>Now compare the two views. The 3.8B model has lower fitted loss at both token counts, yet a doubling closes only about 12% of its gap. The two models start at different losses and approach different floors. A steeper slope answers “how quickly does the remaining gap shrink?” To choose a model, compare the losses at the budget you actually have. <a href="https://aclanthology.org/2026.acl-long.1101.pdf#page=4">Luo et al., Eq. 4</a>.</p>
+
+<h2 id="two-methods">Comparing two training methods</h2>
+<p>Imagine A and B are two ways to train a model. Use the same horizontal axis \(x\), the same evaluation and a common reference scale \(x_0\). The model above gives \(\log(L-c)=\log a-b\log(x/x_0)\). On these axes a power law is a straight line, its slope is \(-b\), and one equal horizontal step means one equal <em>multiplication</em> of the resource.</p>
+
+<ol>
+  <li><strong>Same slope.</strong> If A and B share \(b\), each doubling removes the same fraction of each method’s remaining gap. With a common floor, the ratio of their gaps stays constant. Their difference in raw loss can still shrink.</li>
+  <li><strong>Different slopes.</strong> Suppose A starts with higher loss but its gap shrinks faster. It can overtake B. A <strong>crossover</strong> is a scale where their actual losses are equal. With different floors, compare the original loss curves because closing a gap to a higher floor may still leave a method behind.</li>
+  <li><strong>A changing slope.</strong> If the large runs consistently land above the small-run forecast, the exponent learned at small scale may have stopped describing the experiment. A new bottleneck, repeated data or unstable training can produce different patterns. One unusual run leaves several explanations open.</li>
+</ol>
+<details class="opt-aside"><summary>How to calculate a candidate crossover</summary>
+<p>With a common floor, set \(a_A(x/x_0)^{-b_A}=a_B(x/x_0)^{-b_B}\). For different exponents this gives</p>
+<div class="opt-equation">\[
+x_* = x_0 (a_A/a_B)^{1/(b_A-b_B)} .
+\]</div>
+<p>When the exponents are close, a small error in either one can move the predicted crossing a long way. A ranking reversal at two measured scales is stronger evidence than a distant intersection of fitted lines. Even then, report the interval between the measurements until a finer sweep resolves the location.</p>
+</details>
+
+<p><strong>What actually changes a slope?</strong> In machine translation, Bansal et al. could describe three architectures with a common data exponent of 0.285 in their fitted equation. Training on machine-generated back-translations gave a substantially smaller exponent, 0.198, than training on paired human translations, 0.271. The authors’ equation also includes a model-dependent saturation term. A shared fitted exponent therefore need not make the raw curves parallel everywhere. <a href="https://proceedings.mlr.press/v162/bansal22b/bansal22b.pdf#page=6">Bansal et al., Table 1</a>.</p>
+
+<p>On the <strong>model-size axis</strong>, Kim et al. fixed the amount of unique text at 200M tokens. They tuned weight decay, learning rate and number of passes through the text for each size from 150M to 1.4B parameters. Their fitted exponent was 1.02, so doubling <em>parameters</em> roughly halved the fitted gap. Here the intervention was a jointly tuned recipe, and the compute budget could grow. In the code example above, each doubling changed <em>training tokens</em> at a fixed model size. These experiments estimate different slopes. <a href="https://arxiv.org/pdf/2509.14786#page=5">Kim et al., Figure 3 and §3</a>.</p>
+
+<h2 id="compute">Kaplan, Chinchilla and fixed compute</h2>
+<p>Training a dense Transformer costs roughly \(C\approx 6ND\) floating-point operations (FLOPs). For the large weight matrices, one multiply and one add cost about two operations per parameter per token in the forward pass. Backpropagation adds roughly twice the forward work. This explains why doubling \(N\) and halving \(D\) approximately preserves compute. Attention over long sequences and vocabulary projections can make the approximation less accurate. <a href="https://arxiv.org/pdf/2001.08361">Kaplan et al., §2.1</a> · <a href="https://arxiv.org/pdf/2203.15556">Hoffmann et al., Appendix F</a>.</p>
+
+<p><strong>“PF-days, non-embedding”</strong> is a compute-axis label in Kaplan et al. One PF-day is the work done by sustaining \(10^{15}\) FLOPs per second for a day, or \(8.64\times10^{19}\) operations. The label describes an amount of arithmetic. Wall-clock time depends on the hardware and its utilization. Kaplan’s parameter count excludes vocabulary and positional embeddings, and the compute estimate on that axis uses their non-embedding convention. <a href="https://arxiv.org/pdf/2001.08361#page=6">Kaplan et al., §1.3</a>.</p>
+
+<p><strong>How to read an IsoFLOP plot.</strong> Pick one compute budget. Each dot below is a different model trained until it has used approximately that budget. Move right and the model gets larger while its token budget falls. Small models can run out of capacity. Large models can run out of training tokens. The lowest part of the curve identifies the most promising allocation. Change the budget to see that region move. <a href="https://arxiv.org/pdf/2203.15556#page=6">Hoffmann et al., Figure 3</a>.</p>
+
+
+<figure class="opt-figure" id="fig-isoflop" aria-labelledby="fig-title-isoflop">
+  <figcaption id="fig-title-isoflop">Which model size makes the most of one compute budget?</figcaption>
+  <div class="opt-interaction" hidden>
+    <label class="opt-choice">Compute budget
+      <select>
+        <option value="0">6 × 10¹⁸ FLOPs</option><option value="1">3 × 10²⁰ FLOPs</option><option value="2">10²¹ FLOPs</option>
+      </select>
+    </label>
+    <div class="opt-legend" aria-label="Plotted series"></div>
+    <p class="opt-y-label"></p>
+    <div class="opt-plot"></div>
+    <p class="opt-x-label"></p>
+    <div class="opt-inspect">
+      <label for="inspect-isoflop">Inspect a point</label>
+      <input id="inspect-isoflop" type="range" min="0" step="1" value="0">
+      <div class="opt-reading" aria-live="polite" aria-atomic="true"></div>
+    </div>
+  </div>
+  
+  
+  <div class="opt-view" data-x="Model parameters (billions)" data-y="Final training loss"
+       data-scale="log" data-points="true"
+       >
+    <p class="opt-source"><strong class="opt-fallback">6 × 10¹⁸ FLOPs. </strong>Each dot is a training run at the selected budget. The points were digitized from the paper and rounded here. Nearby runs can overlap. Follow the lowest region to see how the efficient model size changes.</p>
+    <details class="opt-table"><summary>Read the values</summary>
+      <div class="opt-table-scroll" role="region" tabindex="0" aria-label="Which model size makes the most of one compute budget? — 6 × 10¹⁸ FLOPs">
+        <table>
+          <caption>6 × 10¹⁸ FLOPs · Final training loss</caption>
+          <thead><tr><th scope="col">Model parameters (billions)</th><th scope="col">Observed loss</th></tr></thead>
+          <tbody><tr><th scope="row">0.057</th><td>3.160</td></tr><tr><th scope="row">0.074</th><td>3.095</td></tr><tr><th scope="row">0.117</th><td>3.071</td></tr><tr><th scope="row">0.140</th><td>3.058</td></tr><tr><th scope="row">0.175</th><td>3.049</td></tr><tr><th scope="row">0.217</th><td>3.021</td></tr><tr><th scope="row">0.278</th><td>3.071</td></tr><tr><th scope="row">0.425</th><td>3.122</td></tr><tr><th scope="row">0.552</th><td>3.184</td></tr></tbody>
+        </table>
+      </div>
+    </details>
+  </div>
+  
+  
+  <div class="opt-view" data-x="Model parameters (billions)" data-y="Final training loss"
+       data-scale="log" data-points="true"
+       >
+    <p class="opt-source"><strong class="opt-fallback">3 × 10²⁰ FLOPs. </strong>Each dot is a training run at the selected budget. The points were digitized from the paper and rounded here. Nearby runs can overlap. Follow the lowest region to see how the efficient model size changes.</p>
+    <details class="opt-table"><summary>Read the values</summary>
+      <div class="opt-table-scroll" role="region" tabindex="0" aria-label="Which model size makes the most of one compute budget? — 3 × 10²⁰ FLOPs">
+        <table>
+          <caption>3 × 10²⁰ FLOPs · Final training loss</caption>
+          <thead><tr><th scope="col">Model parameters (billions)</th><th scope="col">Observed loss</th></tr></thead>
+          <tbody><tr><th scope="row">0.425</th><td>2.517</td></tr><tr><th scope="row">0.587</th><td>2.464</td></tr><tr><th scope="row">0.816</th><td>2.446</td></tr><tr><th scope="row">1.143</th><td>2.435</td></tr><tr><th scope="row">1.266</th><td>2.435</td></tr><tr><th scope="row">1.429</th><td>2.406</td></tr><tr><th scope="row">1.731</th><td>2.428</td></tr><tr><th scope="row">1.794</th><td>2.428</td></tr><tr><th scope="row">2.007</th><td>2.399</td></tr><tr><th scope="row">2.283</th><td>2.417</td></tr><tr><th scope="row">2.980</th><td>2.435</td></tr><tr><th scope="row">2.980</th><td>2.435</td></tr><tr><th scope="row">4.516</th><td>2.457</td></tr><tr><th scope="row">6.796</th><td>2.524</td></tr></tbody>
+        </table>
+      </div>
+    </details>
+  </div>
+  
+  
+  <div class="opt-view" data-x="Model parameters (billions)" data-y="Final training loss"
+       data-scale="log" data-points="true"
+       >
+    <p class="opt-source"><strong class="opt-fallback">10²¹ FLOPs. </strong>Each dot is a training run at the selected budget. The points were digitized from the paper and rounded here. Nearby runs can overlap. Follow the lowest region to see how the efficient model size changes.</p>
+    <details class="opt-table"><summary>Read the values</summary>
+      <div class="opt-table-scroll" role="region" tabindex="0" aria-label="Which model size makes the most of one compute budget? — 10²¹ FLOPs">
+        <table>
+          <caption>10²¹ FLOPs · Final training loss</caption>
+          <thead><tr><th scope="col">Model parameters (billions)</th><th scope="col">Observed loss</th></tr></thead>
+          <tbody><tr><th scope="row">1.266</th><td>2.331</td></tr><tr><th scope="row">1.429</th><td>2.331</td></tr><tr><th scope="row">1.609</th><td>2.314</td></tr><tr><th scope="row">1.731</th><td>2.304</td></tr><tr><th scope="row">1.794</th><td>2.304</td></tr><tr><th scope="row">2.007</th><td>2.304</td></tr><tr><th scope="row">2.283</th><td>2.293</td></tr><tr><th scope="row">2.639</th><td>2.286</td></tr><tr><th scope="row">2.980</th><td>2.304</td></tr><tr><th scope="row">4.516</th><td>2.304</td></tr><tr><th scope="row">6.796</th><td>2.342</td></tr><tr><th scope="row">9.293</th><td>2.360</td></tr><tr><th scope="row">11.452</th><td>2.406</td></tr><tr><th scope="row">12.569</th><td>2.417</td></tr></tbody>
+        </table>
+      </div>
+    </details>
+  </div>
+  
+  <p class="opt-source"><a href="https://arxiv.org/pdf/2203.15556#page=6">Hoffmann et al. · Figure 3</a> · <a href="https://arxiv.org/abs/2404.10102">Besiroglu et al. · replication</a> · <a href="https://huggingface.co/datasets/open-athena/isoflop-experiments/blob/ba52cfacd7886583f4e285b8326d8ad051dee565/isoflop_experiments.csv">Digitized coordinates · Epoch AI series</a></p>
+</figure>
+
+
+<p>There are two things to record at the bottom of each curve. Its <strong>height</strong> estimates the best loss at that budget, \(L_*(C)\). Its <strong>horizontal position</strong> estimates the model size to use, \(N_*(C)\). In Kaplan’s familiar test-loss plot the thin traces follow individual runs and the lower edge tracks the best attainable loss. Kaplan’s displayed fit scales as \(C_{\min}^{-0.050}\), using a compute estimate adjusted to a small-batch regime. In that fit doubling compute multiplies test loss by \(2^{-0.050}\approx0.966\). In Hoffmann’s comparison plot the vertical axis is <em>parameters</em>. A steeper line there recommends spending more of the next compute increase on a bigger model. The stars locate trained models at their budgets. A star above a fitted allocation line means a larger model than that fit recommends. <a href="https://arxiv.org/pdf/2001.08361#page=3">Kaplan et al., Figure 1 and note 2</a> · <a href="https://arxiv.org/pdf/2203.15556#page=1">Hoffmann et al., Figure 1</a>.</p>
+
+
+<figure class="opt-figure" id="fig-allocation" aria-labelledby="fig-title-allocation">
+  <figcaption id="fig-title-allocation">Where does a larger compute budget go?</figcaption>
+  <div class="opt-interaction" hidden>
+    <label class="opt-choice">Show the increase in
+      <select>
+        <option value="0">Model parameters</option><option value="1">Training tokens</option>
+      </select>
+    </label>
+    <div class="opt-legend" aria-label="Plotted series"></div>
+    <p class="opt-y-label"></p>
+    <div class="opt-plot"></div>
+    <p class="opt-x-label"></p>
+    <div class="opt-inspect">
+      <label for="inspect-allocation">Inspect a point</label>
+      <input id="inspect-allocation" type="range" min="0" step="1" value="0">
+      <div class="opt-reading" aria-live="polite" aria-atomic="true"></div>
+    </div>
+  </div>
+  
+  
+  <div class="opt-view" data-x="Training compute / starting compute" data-y="Optimal parameters / starting parameters"
+       data-scale="log" data-points="false"
+       data-yscale="log" data-yticks="1,1.5,2,3,4,6,8">
+    <p class="opt-source"><strong class="opt-fallback">Model parameters. </strong>Calculated from the published allocation exponents. Each line is normalized to its own starting allocation. For example, 2 means twice the starting model size or twice the starting token count, depending on the view.</p>
+    <details class="opt-table"><summary>Read the values</summary>
+      <div class="opt-table-scroll" role="region" tabindex="0" aria-label="Where does a larger compute budget go? — Model parameters">
+        <table>
+          <caption>Model parameters · Optimal parameters / starting parameters</caption>
+          <thead><tr><th scope="col">Training compute / starting compute</th><th scope="col">Kaplan</th><th scope="col">Hoffmann · envelope</th><th scope="col">Hoffmann · IsoFLOP</th><th scope="col">Hoffmann · loss surface</th></tr></thead>
+          <tbody><tr><th scope="row">1</th><td>1.00</td><td>1.00</td><td>1.00</td><td>1.00</td></tr><tr><th scope="row">2</th><td>1.66</td><td>1.41</td><td>1.40</td><td>1.38</td></tr><tr><th scope="row">4</th><td>2.75</td><td>2.00</td><td>1.97</td><td>1.89</td></tr><tr><th scope="row">8</th><td>4.56</td><td>2.83</td><td>2.77</td><td>2.60</td></tr><tr><th scope="row">16</th><td>7.57</td><td>4.00</td><td>3.89</td><td>3.58</td></tr></tbody>
+        </table>
+      </div>
+    </details>
+  </div>
+  
+  
+  <div class="opt-view" data-x="Training compute / starting compute" data-y="Optimal tokens / starting tokens"
+       data-scale="log" data-points="false"
+       data-yscale="log" data-yticks="1,1.5,2,3,4,6,8">
+    <p class="opt-source"><strong class="opt-fallback">Training tokens. </strong>Calculated from the published allocation exponents. Each line is normalized to its own starting allocation. For example, 2 means twice the starting model size or twice the starting token count, depending on the view.</p>
+    <details class="opt-table"><summary>Read the values</summary>
+      <div class="opt-table-scroll" role="region" tabindex="0" aria-label="Where does a larger compute budget go? — Training tokens">
+        <table>
+          <caption>Training tokens · Optimal tokens / starting tokens</caption>
+          <thead><tr><th scope="col">Training compute / starting compute</th><th scope="col">Kaplan</th><th scope="col">Hoffmann · envelope</th><th scope="col">Hoffmann · IsoFLOP</th><th scope="col">Hoffmann · loss surface</th></tr></thead>
+          <tbody><tr><th scope="row">1</th><td>1.00</td><td>1.00</td><td>1.00</td><td>1.00</td></tr><tr><th scope="row">2</th><td>1.21</td><td>1.41</td><td>1.42</td><td>1.45</td></tr><tr><th scope="row">4</th><td>1.45</td><td>2.00</td><td>2.03</td><td>2.11</td></tr><tr><th scope="row">8</th><td>1.75</td><td>2.83</td><td>2.89</td><td>3.07</td></tr><tr><th scope="row">16</th><td>2.11</td><td>4.00</td><td>4.11</td><td>4.47</td></tr></tbody>
+        </table>
+      </div>
+    </details>
+  </div>
+  
+  <p class="opt-source"><a href="https://arxiv.org/pdf/2203.15556#page=8">Hoffmann et al. · Table 2</a> · <a href="https://arxiv.org/pdf/2001.08361">Kaplan et al. · §6</a></p>
+</figure>
+
+
+<p>For a <strong>fourfold</strong> compute increase, Kaplan’s allocation exponents as reported by Hoffmann imply about <strong>2.75×</strong> the parameters and <strong>1.45×</strong> the tokens. Hoffmann’s training-curve approach implies <strong>2× of each</strong>. Their practical test was Chinchilla, with 70B parameters trained on 1.4T tokens, against Gopher, with 280B parameters trained on 300B tokens at a comparable compute budget. Chinchilla outperformed Gopher across a range of evaluations. Porian et al. later reproduced much of the original disagreement by changing how the last layer’s compute was counted, the warmup duration and how optimizer settings were tuned across sizes. <a href="https://arxiv.org/pdf/2203.15556">Hoffmann et al., Tables 1–2 and §4</a> · <a href="https://arxiv.org/abs/2406.19146">Porian et al.</a></p>
+
+<details class="opt-aside"><summary>Where the allocation exponents come from</summary>
+<p>Hoffmann’s loss-surface approach fits \(L(N,D)=E+A N^{-\alpha}+B D^{-\beta}\). At fixed \(C\), insert \(D=C/(6N)\). Increasing \(N\) reduces the parameter term and increases the data term. Differentiating with respect to \(\log N\) shows that the minimum satisfies \(\alpha A N^{-\alpha}=\beta B D^{-\beta}\). Solving gives</p>
+<div class="opt-equation">\[
+N_*\propto C^{\beta/(\alpha+\beta)},\qquad D_*\propto C^{\alpha/(\alpha+\beta)} .
+\]</div>
+<p>This derivation also explains a subtlety in an IsoFLOP plot. Loss at fixed compute is a sum of two terms with opposing slopes. A parabola in log model size or log tokens can approximate the valley locally. A wide or one-sided sweep can shift the estimated minimum, especially when the slopes are asymmetric. <a href="https://arxiv.org/pdf/2203.15556#page=6">Hoffmann et al., Eq. 2</a> · <a href="https://arxiv.org/abs/2603.22339">Czech et al. on parabola fits</a>.</p>
+</details>
+
+<h2 id="context">Changing the context window</h2>
+<p><strong>Training question.</strong> Is it better to train with a long window throughout, or begin short and gradually expand it? <strong>Evaluation question.</strong> Given an already trained model, does showing it more previous tokens improve its next prediction? The first question requires training different models. The second can be answered by evaluating the same checkpoint several ways.</p>
+
+<p>Zhu et al.’s SkyLadder experiments let us compare training methods A and B directly. Both train a 120M-parameter model. A uses a fixed 8,192-token window. B expands its window for the first 64% of its token budget, then holds it at 8,192. Pick <em>one</em> evaluation window and compare A with B at each point. Matching the number of training tokens leaves room for a compute difference because shorter windows require less attention work. <a href="https://arxiv.org/pdf/2503.15450#page=32">Zhu et al., Tables 21 and 24</a>.</p>
+
+
+<figure class="opt-figure" id="fig-schedule" aria-labelledby="fig-title-schedule">
+  <figcaption id="fig-title-schedule">Does a growing training window help at the same evaluation length?</figcaption>
+  <div class="opt-interaction" hidden>
+    <label class="opt-choice">Evaluation window
+      <select>
+        <option value="0">8,192 tokens</option><option value="1">4,096 tokens</option><option value="2">512 tokens</option>
+      </select>
+    </label>
+    <div class="opt-legend" aria-label="Plotted series"></div>
+    <p class="opt-y-label"></p>
+    <div class="opt-plot"></div>
+    <p class="opt-x-label"></p>
+    <div class="opt-inspect">
+      <label for="inspect-schedule">Inspect a point</label>
+      <input id="inspect-schedule" type="range" min="0" step="1" value="0">
+      <div class="opt-reading" aria-live="polite" aria-atomic="true"></div>
+    </div>
+  </div>
+  
+  
+  <div class="opt-view" data-x="Training tokens (billions)" data-y="Measured validation loss"
+       data-scale="log" data-points="false"
+       >
+    <p class="opt-source"><strong class="opt-fallback">8,192 tokens. </strong>Each pair compares 120M-parameter models trained on the same number of tokens. The growing window reaches 8,192 after 64% of training. Lines connect the reported measurements.</p>
+    <details class="opt-table"><summary>Read the values</summary>
+      <div class="opt-table-scroll" role="region" tabindex="0" aria-label="Does a growing training window help at the same evaluation length? — 8,192 tokens">
+        <table>
+          <caption>8,192 tokens · Measured validation loss</caption>
+          <thead><tr><th scope="col">Training tokens (billions)</th><th scope="col">Fixed 8,192</th><th scope="col">Grow to 8,192</th></tr></thead>
+          <tbody><tr><th scope="row">12.5</th><td>2.790</td><td>2.698</td></tr><tr><th scope="row">25</th><td>2.700</td><td>2.617</td></tr><tr><th scope="row">50</th><td>2.616</td><td>2.556</td></tr><tr><th scope="row">100</th><td>2.549</td><td>2.519</td></tr></tbody>
+        </table>
+      </div>
+    </details>
+  </div>
+  
+  
+  <div class="opt-view" data-x="Training tokens (billions)" data-y="Measured validation loss"
+       data-scale="log" data-points="false"
+       >
+    <p class="opt-source"><strong class="opt-fallback">4,096 tokens. </strong>Each pair compares 120M-parameter models trained on the same number of tokens. The growing window reaches 8,192 after 64% of training. Lines connect the reported measurements.</p>
+    <details class="opt-table"><summary>Read the values</summary>
+      <div class="opt-table-scroll" role="region" tabindex="0" aria-label="Does a growing training window help at the same evaluation length? — 4,096 tokens">
+        <table>
+          <caption>4,096 tokens · Measured validation loss</caption>
+          <thead><tr><th scope="col">Training tokens (billions)</th><th scope="col">Fixed 8,192</th><th scope="col">Grow to 8,192</th></tr></thead>
+          <tbody><tr><th scope="row">12.5</th><td>2.823</td><td>2.732</td></tr><tr><th scope="row">25</th><td>2.734</td><td>2.650</td></tr><tr><th scope="row">50</th><td>2.652</td><td>2.590</td></tr><tr><th scope="row">100</th><td>2.590</td><td>2.553</td></tr></tbody>
+        </table>
+      </div>
+    </details>
+  </div>
+  
+  
+  <div class="opt-view" data-x="Training tokens (billions)" data-y="Measured validation loss"
+       data-scale="log" data-points="false"
+       >
+    <p class="opt-source"><strong class="opt-fallback">512 tokens. </strong>Each pair compares 120M-parameter models trained on the same number of tokens. The growing window reaches 8,192 after 64% of training. Lines connect the reported measurements.</p>
+    <details class="opt-table"><summary>Read the values</summary>
+      <div class="opt-table-scroll" role="region" tabindex="0" aria-label="Does a growing training window help at the same evaluation length? — 512 tokens">
+        <table>
+          <caption>512 tokens · Measured validation loss</caption>
+          <thead><tr><th scope="col">Training tokens (billions)</th><th scope="col">Fixed 8,192</th><th scope="col">Grow to 8,192</th></tr></thead>
+          <tbody><tr><th scope="row">12.5</th><td>3.008</td><td>2.912</td></tr><tr><th scope="row">25</th><td>2.918</td><td>2.829</td></tr><tr><th scope="row">50</th><td>2.839</td><td>2.771</td></tr><tr><th scope="row">100</th><td>2.780</td><td>2.732</td></tr></tbody>
+        </table>
+      </div>
+    </details>
+  </div>
+  
+  <p class="opt-source"><a href="https://arxiv.org/pdf/2503.15450#page=32">Zhu et al. · Table 24 (12.5B to 50B)</a> · <a href="https://arxiv.org/pdf/2503.15450#page=31">Table 21 (100B)</a></p>
+</figure>
+
+
+<p>At an 8,192-token evaluation window and 12.5B training tokens, the fixed and growing recipes finish at <strong>2.790 and 2.698</strong>. At 100B tokens they finish at <strong>2.549 and 2.519</strong>. The growing-window advantage shrinks from <strong>0.092 to 0.030</strong> in loss. It still wins at every budget shown. That is evidence for a changing advantage, and it leaves the location or existence of a future crossover open. <a href="https://arxiv.org/pdf/2503.15450#page=31">Zhu et al., Tables 21 and 24</a>.</p>
+
+<p>For the evaluation question, Xiong et al. found that their Llama 2 Long models’ validation losses followed a power law plus a floor as available context increased. Their fitted exponent was 0.45 for the 7B model and 0.51 for the 70B model. Shi et al. asked a different question about <em>training</em> on finite text. In their OpenWebText experiments, the best context length depended on how much data was available. Together these results explain why “this checkpoint uses longer context well” gives an incomplete answer about the best training window. <a href="https://aclanthology.org/2024.naacl-long.260.pdf#page=1">Xiong et al., Figure 1</a> · <a href="https://arxiv.org/pdf/2502.01481">Shi et al., Figures 1 and 15</a>.</p>
+
+
+<figure class="opt-figure" id="fig-longtest" aria-labelledby="fig-title-longtest">
+  <figcaption id="fig-title-longtest">Can the ranking change when only the test window gets longer?</figcaption>
+  <div class="opt-interaction" hidden>
+    <label class="opt-choice">Compare
+      <select>
+        <option value="0">Two relative position biases</option><option value="1">Add the sinusoidal baseline</option>
+      </select>
+    </label>
+    <div class="opt-legend" aria-label="Plotted series"></div>
+    <p class="opt-y-label"></p>
+    <div class="opt-plot"></div>
+    <p class="opt-x-label"></p>
+    <div class="opt-inspect">
+      <label for="inspect-longtest">Inspect a point</label>
+      <input id="inspect-longtest" type="range" min="0" step="1" value="0">
+      <div class="opt-reading" aria-live="polite" aria-atomic="true"></div>
+    </div>
+  </div>
+  
+  
+  <div class="opt-view" data-x="Input length at evaluation (tokens)" data-y="Measured validation perplexity"
+       data-scale="linear" data-points="false"
+       >
+    <p class="opt-source"><strong class="opt-fallback">Two relative position biases. </strong>These WikiText-103 models trained on 512-token sequences. Each dot is a selected row from the paper. Perplexity is exp(loss) for natural-log loss, so lower is better.</p>
+    <details class="opt-table"><summary>Read the values</summary>
+      <div class="opt-table-scroll" role="region" tabindex="0" aria-label="Can the ranking change when only the test window gets longer? — Two relative position biases">
+        <table>
+          <caption>Two relative position biases · Measured validation perplexity</caption>
+          <thead><tr><th scope="col">Input length at evaluation (tokens)</th><th scope="col">T5 bias</th><th scope="col">ALiBi</th></tr></thead>
+          <tbody><tr><th scope="row">512</th><td>19.65</td><td>19.73</td></tr><tr><th scope="row">612</th><td>19.27</td><td>19.38</td></tr><tr><th scope="row">712</th><td>19.10</td><td>19.14</td></tr><tr><th scope="row">812</th><td>18.94</td><td>18.99</td></tr><tr><th scope="row">912</th><td>18.86</td><td>18.88</td></tr><tr><th scope="row">1012</th><td>18.79</td><td>18.73</td></tr><tr><th scope="row">1212</th><td>18.87</td><td>18.67</td></tr><tr><th scope="row">1512</th><td>18.91</td><td>18.52</td></tr><tr><th scope="row">2512</th><td>20.41</td><td>18.41</td></tr></tbody>
+        </table>
+      </div>
+    </details>
+  </div>
+  
+  
+  <div class="opt-view" data-x="Input length at evaluation (tokens)" data-y="Measured validation perplexity"
+       data-scale="linear" data-points="false"
+       >
+    <p class="opt-source"><strong class="opt-fallback">Add the sinusoidal baseline. </strong>These WikiText-103 models trained on 512-token sequences. Each dot is a selected row from the paper. Perplexity is exp(loss) for natural-log loss, so lower is better.</p>
+    <details class="opt-table"><summary>Read the values</summary>
+      <div class="opt-table-scroll" role="region" tabindex="0" aria-label="Can the ranking change when only the test window gets longer? — Add the sinusoidal baseline">
+        <table>
+          <caption>Add the sinusoidal baseline · Measured validation perplexity</caption>
+          <thead><tr><th scope="col">Input length at evaluation (tokens)</th><th scope="col">T5 bias</th><th scope="col">ALiBi</th><th scope="col">Sinusoidal</th></tr></thead>
+          <tbody><tr><th scope="row">512</th><td>19.65</td><td>19.73</td><td>20.05</td></tr><tr><th scope="row">612</th><td>19.27</td><td>19.38</td><td>20.59</td></tr><tr><th scope="row">712</th><td>19.10</td><td>19.14</td><td>24.86</td></tr><tr><th scope="row">812</th><td>18.94</td><td>18.99</td><td>30.82</td></tr><tr><th scope="row">912</th><td>18.86</td><td>18.88</td><td>37.42</td></tr><tr><th scope="row">1012</th><td>18.79</td><td>18.73</td><td>43.54</td></tr><tr><th scope="row">1212</th><td>18.87</td><td>18.67</td><td>58.01</td></tr><tr><th scope="row">1512</th><td>18.91</td><td>18.52</td><td>76.23</td></tr><tr><th scope="row">2512</th><td>20.41</td><td>18.41</td><td>132.41</td></tr></tbody>
+        </table>
+      </div>
+    </details>
+  </div>
+  
+  <p class="opt-source"><a href="https://arxiv.org/pdf/2108.12409#page=16">Press et al. · Table 2</a></p>
+</figure>
+
+
+<p>Here is a measured ranking reversal. Press et al. changed how a model represents token positions. At a test length of 912 tokens the T5 bias model scores 18.86 perplexity and ALiBi scores 18.88. At 1,012 the values are 18.79 and 18.73. The observed order switches between those measurements. The differences near the crossing are small. At 2,512 the separation is clearer, with 20.41 for T5 bias and 18.41 for ALiBi. All of these models trained with a 512-token window. This crossover concerns <em>evaluation length</em>. <a href="https://arxiv.org/pdf/2108.12409#page=16">Press et al., Table 2</a>.</p>
+
+<h2 id="forecast">Testing a forecast at a larger scale</h2>
+<p><strong>Interpolation</strong> estimates what happens between measured scales. <strong>Extrapolation</strong> takes a fitted relationship beyond them. A useful check holds out entire larger training runs when fitting the curve. This is separate from holding out text to measure each run’s validation loss. One tests whether the forecast travels across scale. The other tests how the trained model predicts new tokens.</p>
+
+<p>Return to the code models from the opening. Luo et al. used a budget of \(5.36\times10^{21}\) FLOPs for their larger-scale test. Before running it, they had two forecasts, one from their Farseer equation and one from the Chinchilla <em>functional form refitted on code</em>. Which split do the fits favor, and how close are they to the eventual losses? <a href="https://aclanthology.org/2026.acl-long.1101.pdf#page=5">Luo et al., §3.3</a>.</p>
+
+
+<figure class="opt-figure" id="fig-holdout" aria-labelledby="fig-title-holdout">
+  <figcaption id="fig-title-holdout">Which code-model forecast survives a larger training run?</figcaption>
+  <div class="opt-interaction" hidden>
+    <label class="opt-choice">Show
+      <select>
+        <option value="0">Forecasts</option><option value="1">Reveal the measured losses</option>
+      </select>
+    </label>
+    <div class="opt-legend" aria-label="Plotted series"></div>
+    <p class="opt-y-label"></p>
+    <div class="opt-plot"></div>
+    <p class="opt-x-label"></p>
+    <div class="opt-inspect">
+      <label for="inspect-holdout">Inspect a point</label>
+      <input id="inspect-holdout" type="range" min="0" step="1" value="0">
+      <div class="opt-reading" aria-live="polite" aria-atomic="true"></div>
+    </div>
+  </div>
+  
+  
+  <div class="opt-view" data-x="Training tokens (billions)" data-y="Code validation loss"
+       data-scale="linear" data-points="true"
+       >
+    <p class="opt-source"><strong class="opt-fallback">Forecasts. </strong>The points are predictions copied from Table 1. Both functions were fitted to the code experiments. Pick the best allocation and inspect its predicted loss before revealing the measurements.</p>
+    <details class="opt-table"><summary>Read the values</summary>
+      <div class="opt-table-scroll" role="region" tabindex="0" aria-label="Which code-model forecast survives a larger training run? — Forecasts">
+        <table>
+          <caption>Forecasts · Code validation loss</caption>
+          <thead><tr><th scope="col">Training tokens (billions)</th><th scope="col">Farseer fit</th><th scope="col">Chinchilla-form fit</th></tr></thead>
+          <tbody><tr><th scope="row">127</th><td>0.259271</td><td>0.265707</td></tr><tr><th scope="row">341</th><td>0.253488</td><td>0.262330</td></tr><tr><th scope="row">567</th><td>0.255846</td><td>0.262939</td></tr></tbody>
+        </table>
+      </div>
+    </details>
+  </div>
+  
+  
+  <div class="opt-view" data-x="Training tokens (billions)" data-y="Code validation loss"
+       data-scale="linear" data-points="true"
+       >
+    <p class="opt-source"><strong class="opt-fallback">Reveal the measured losses. </strong>Measurements and predictions from the same table. Moving right trades model size for tokens at the authors’ fixed compute budget. The three model sizes are 6.37B, 2.27B and 1.34B parameters, in that order.</p>
+    <details class="opt-table"><summary>Read the values</summary>
+      <div class="opt-table-scroll" role="region" tabindex="0" aria-label="Which code-model forecast survives a larger training run? — Reveal the measured losses">
+        <table>
+          <caption>Reveal the measured losses · Code validation loss</caption>
+          <thead><tr><th scope="col">Training tokens (billions)</th><th scope="col">Farseer fit</th><th scope="col">Chinchilla-form fit</th><th scope="col">Measured</th></tr></thead>
+          <tbody><tr><th scope="row">127</th><td>0.259271</td><td>0.265707</td><td>0.256833</td></tr><tr><th scope="row">341</th><td>0.253488</td><td>0.262330</td><td>0.253786</td></tr><tr><th scope="row">567</th><td>0.255846</td><td>0.262939</td><td>0.258546</td></tr></tbody>
+        </table>
+      </div>
+    </details>
+  </div>
+  
+  <p class="opt-source"><a href="https://aclanthology.org/2026.acl-long.1101.pdf#page=4">Luo et al. · Table 1</a> · <a href="https://aclanthology.org/2026.acl-long.1101.pdf#page=5">Validation design · §3.3</a></p>
+</figure>
+
+
+<details class="opt-aside"><summary>Read the outcome</summary>
+<p>Both fits select the middle allocation among the three tested. At 2.27B parameters and 341B tokens, measured loss is <strong>0.253786</strong>. Farseer predicts 0.253488, an absolute miss of 0.000298. The Chinchilla-form fit predicts 0.262330, an absolute miss of 0.008544. Correctly ranking the allocations and accurately predicting a loss value are separate achievements. Testing three allocations identifies the best of those three. Neighboring allocations might do better still. <a href="https://aclanthology.org/2026.acl-long.1101.pdf#page=4">Luo et al., Table 1</a>.</p>
+</details>
+
+<p>Repeated data can also bend a scaling curve. Muennighoff et al. found that up to about four passes through the same text could give losses close to using fresh text at matched compute in their experiments. With further repetition the extra tokens bought progressively less. Kim et al. observed validation loss rising at sufficiently high epoch counts under their baseline. A forecast fitted on new tokens can therefore become optimistic if later doublings mostly revisit old ones. <a href="https://www.jmlr.org/papers/volume26/24-1000/24-1000.pdf">Muennighoff et al., Figure 1</a> · <a href="https://arxiv.org/pdf/2509.14786#page=4">Kim et al., Figure 2</a>.</p>
+
+<h3>Reading the two Delphi panels</h3>
+<p>Open Athena and Marin’s Delphi report plots training tokens on the left. Each color is one compute budget. The dots are runs, the dashed parabola is a local fit, and the cross is its estimated minimum. On the right, those minimum losses are plotted against compute and used to fit a scaling law. Larger runs beyond the vertical divider test the forecast. The vertical axis is Paloma macro loss, which gives each evaluation group equal weight when averaging its loss. A point above the forecast means the run finished with higher loss than predicted. An annotation such as “worse” describes the miss relative to the forecast for that budget. <a href="https://openathena.ai/blog/delphi/">Held, Open Athena and Marin, Delphi technical report</a> · <a href="https://arxiv.org/abs/2312.10523">Magnusson et al. on Paloma</a>.</p>
+
+<p><strong>Where was the failure?</strong> In the original Cautious AdamC recipe, the penultimate held-out budget missed the forecast and the largest run diverged during training. Both ran for longer token horizons than any run in the fitting grid. The team suspected its rule for increasing learning rate with batch size. It changed several settings together, including the optimizer and how the learning rate depends on training length. That sequence leaves the contribution of each change unresolved. The AdamH panel is the <em>revised</em> recipe, whose held-out points tracked the forecast much more closely. <a href="https://openathena.ai/blog/delphi/">Delphi report, initial and revised recipes</a>.</p>
+
+<details class="opt-aside"><summary>What is the AdamH update in that figure?</summary>
+<p>For a projection weight matrix \(W\), start with the Adam direction \(u\). AdamH rescales the proposed step to be a fraction \(\eta\) of the current matrix norm, then rescales the resulting matrix back to its original norm.</p>
+<div class="opt-equation">\[
+\widetilde W=W-\eta\,\frac{\lVert W\rVert_F}{\lVert u\rVert_F}u,
+\qquad
+W_{\rm next}=\frac{\lVert W\rVert_F}{\lVert\widetilde W\rVert_F}\widetilde W .
+\]</div>
+<p>The Frobenius norm \(\lVert W\rVert_F\) is the square root of the sum of squared entries. The matrix can change direction while keeping its size. The scaling question is whether a whole training recipe transfers across budgets, including this update and the learning-rate rule. <a href="https://openathena.ai/blog/delphi/">Delphi, AdamH update rule</a> · <a href="/notes/language-model-optimization/#adamw">How Adam builds its update direction</a>.</p>
+</details>
+
+<p>An independent analysis of the released Delphi suite makes the size of the extrapolation concrete. Mlodozeniec and Frei fit 81 runs between \(3.28\times10^{18}\) and \(3.64\times10^{20}\) FLOPs, reserving seven larger runs extending to \(10^{23}\) FLOPs. Their study also shows how several fits can agree over the measured region yet give substantially different forecasts. There are therefore two questions to investigate when a forecast misses. Did training behave differently at the larger scale? And did the smaller runs constrain the fitted equation tightly enough in the first place? <a href="https://arxiv.org/pdf/2610.34514#page=28">Mlodozeniec and Frei, Appendix B and Figure 2</a>.</p>
+
+<h3>How I would answer the course exercise</h3>
+<p>The CS312 exercise compares a baseline, a constant learning rate, dropout and a higher learning rate. Depth and width grow together. The design calls for fitting depths 4 through 7, reserving depths 8 and 9, and asking how far to trust a projection to depth 20. I would first plot each recipe’s held-out-text loss against actual parameter count, then plot its difference from the baseline at the same scale. Before opening the larger runs, I would record the predicted ranking, loss and range of plausible outcomes. A stable ratio of floor-subtracted gaps supports a shared slope. A changing gap calls for separate fits. A reversal, an upturn or a diverged run calls for inspecting the training traces and the data regime before extending the curve. I would report the furthest scale that passed this check alongside the prediction for any untested scale. <a href="https://deep-learning-alchemy.github.io/assets/assignments/a1_basics.pdf#page=10">Stanford CS312, Assignment 1, Problem 2</a>.</p>
+</div>
+<script>
+/* Each graph reads the same HTML table that readers can inspect without JavaScript. */
+(() => {
+  "use strict";
+  const svgNS = "http://www.w3.org/2000/svg";
+  const colors = ["#00685f", "#a34a19", "#554999", "#286c96"];
+  const dash = ["", "7 4", "3 3", "11 3 2 3"];
+  const formatter = new Intl.NumberFormat("en", { maximumSignificantDigits: 7 });
+
+  function svgElement(tag, attributes, parent, label) {
+    const node = document.createElementNS(svgNS, tag);
+    for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, value);
+    if (label !== undefined) node.textContent = label;
+    parent.appendChild(node);
+    return node;
+  }
+
+  function marker(parent, x, y, series, size = 3.5) {
+    const style = { fill: "white", stroke: colors[series], "stroke-width": 1.8 };
+    if (series === 0) return svgElement("circle", { cx: x, cy: y, r: size, ...style }, parent);
+    if (series === 1) {
+      return svgElement("rect", { x: x-size, y: y-size, width: 2*size, height: 2*size, ...style }, parent);
+    }
+    const coords = series === 2
+      ? [[x,y-size-1],[x+size+1,y+size],[x-size-1,y+size]]
+      : [[x,y-size-1],[x+size+1,y],[x,y+size+1],[x-size-1,y]];
+    return svgElement("polygon", { points: coords.map(p => p.join(",")).join(" "), ...style }, parent);
+  }
+
+  function formatTick(value) {
+    if (value !== 0 && Math.abs(value) < 0.0001) return Number(value.toPrecision(3)).toExponential();
+    return formatter.format(value);
+  }
+
+  function yBounds(low, high, zero) {
+    if (zero) low = Math.min(0, low);
+    const span = high - low || Math.abs(low) * .05 || 1;
+    const magnitude = 10 ** Math.floor(Math.log10(span / 4));
+    const multiplier = [1, 2, 2.5, 5, 10].find(value => value * magnitude >= span / 4);
+    const step = multiplier * magnitude;
+    const floor = Math.floor(low / step) * step;
+    const ceiling = Math.max(floor + step, Math.ceil(high / step) * step);
+    const count = Math.round((ceiling - floor) / step);
+    return { floor, ceiling, ticks: Array.from({ length: count + 1 }, (_, i) => floor + i * step) };
+  }
+
+  function readView(element) {
+    const table = element.querySelector("table");
+    const rows = Array.from(table.tBodies[0].rows, row => {
+      const cells = Array.from(row.cells, cell => cell.textContent.trim());
+      return { x: Number(cells[0]), values: cells.slice(1) };
+    });
+    return {
+      ...element.dataset, element, rows,
+      labels: Array.from(table.tHead.rows[0].cells).slice(1).map(cell => cell.textContent.trim())
+    };
+  }
+
+  function mount(figure) {
+    const views = Array.from(figure.querySelectorAll(".opt-view"), readView);
+    const select = figure.querySelector("select");
+    const legend = figure.querySelector(".opt-legend");
+    const plot = figure.querySelector(".opt-plot");
+    const slider = figure.querySelector("input");
+    const reading = figure.querySelector(".opt-reading");
+    const title = figure.querySelector("figcaption").textContent.trim();
+    let view, visible, coordinates, cursor, selection;
+    let lastWidth = 0;
+
+    function showReading(index) {
+      selection = index;
+      slider.value = String(index);
+      const row = view.rows[index];
+      const position = view.x + " " + formatter.format(row.x);
+      const parts = [position, ...row.values.flatMap((v, i) => visible[i] ? [view.labels[i] + " · " + v] : [])];
+      slider.setAttribute("aria-valuetext", parts.join(", "));
+      reading.replaceChildren(...parts.map((part, i) => {
+        const item = document.createElement(i === 0 ? "strong" : "span");
+        item.textContent = part;
+        return item;
+      }));
+      if (cursor && coordinates) {
+        const x = coordinates[index];
+        cursor.setAttribute("x1", x);
+        cursor.setAttribute("x2", x);
+      }
+    }
+
+    function draw() {
+      const w = plot.clientWidth;
+      if (w < 1) return;
+      lastWidth = w;
+      const h = w < 430 ? 185 : 210;
+      const l = w < 430 ? 44 : 55, r = w - 25, top = 12, bottom = h - 25;
+      const svg = document.createElementNS(svgNS, "svg");
+      svg.setAttribute("viewBox", "0 0 " + w + " " + h);
+      svg.setAttribute("role", "img");
+      svg.setAttribute("aria-label", title + " " + select.selectedOptions[0].text + ". Values are available in the table below.");
+      const scale = view.scale === "log" ? Math.log : value => value;
+      const x0 = scale(view.rows[0].x), xn = scale(view.rows.at(-1).x);
+      coordinates = view.rows.map(row => l + 5 + (r - l - 10) * (scale(row.x) - x0) / (xn - x0 || 1));
+      const values = view.rows.flatMap(row => row.values.map(Number));
+      const logarithmicY = view.yscale === "log";
+      const requestedTicks = logarithmicY ? view.yticks.split(",").map(Number) : [];
+      const { floor, ceiling, ticks } = logarithmicY
+        ? { floor: requestedTicks[0], ceiling: requestedTicks.at(-1), ticks: requestedTicks }
+        : yBounds(Math.min(...values), Math.max(...values), view.zero === "true");
+      const yScale = logarithmicY ? Math.log : value => value;
+      const y = value => bottom - (bottom - top) * (yScale(value) - yScale(floor)) / (yScale(ceiling) - yScale(floor));
+      const tickStyle = { fill: "#475b68", "font-size": 11, "font-family": "system-ui, sans-serif" };
+      for (const tick of ticks) {
+        svgElement("line", { x1: l, x2: r, y1: y(tick), y2: y(tick), stroke: "#dfe7e8" }, svg);
+        svgElement("text", { x: l-6, y: y(tick)+4, "text-anchor": "end", ...tickStyle }, svg, formatTick(tick));
+      }
+      // Reserve room for both endpoints, then fit interior tick labels at their real x coordinates.
+      const last = view.rows.length - 1;
+      let prevRight = -Infinity;
+      const lastLeft = coordinates[last] - 3.3 * formatTick(view.rows[last].x).length;
+      view.rows.forEach((row, i) => {
+        const label = formatTick(row.x), x = coordinates[i], half = 3.3 * label.length;
+        if (i > 0 && i < last && (x-half < prevRight+11 || x+half+11 > lastLeft)) return;
+        svgElement("text", { x, y: bottom+17, "text-anchor": "middle", ...tickStyle }, svg, label);
+        prevRight = x + half;
+      });
+      cursor = svgElement("line", { y1: top, y2: bottom, stroke: "#748a91", "stroke-dasharray": "2 3" }, svg);
+      view.labels.forEach((_, series) => {
+        if (!visible[series]) return;
+        const points = view.rows.map((row, i) => [coordinates[i], y(Number(row.values[series]))]);
+        if (view.points !== "true") {
+          svgElement("polyline", { points: points.map(p => p.join(",")).join(" "), fill: "none",
+            stroke: colors[series], "stroke-width": 1.9, "stroke-dasharray": dash[series],
+            "stroke-linejoin": "round" }, svg);
+        }
+        points.forEach(([x, height]) => marker(svg, x, height, series, points.length > 15 ? 2.2 : 3.5));
+      });
+      plot.replaceChildren(svg);
+      showReading(selection);
+    }
+
+    function drawLegend() {
+      legend.replaceChildren();
+      view.labels.forEach((label, i) => {
+        const interactive = view.labels.length > 1;
+        const key = document.createElement(interactive ? "button" : "span");
+        key.className = "opt-key";
+        const swatch = svgElement("svg", { viewBox: "0 0 24 16", class: "opt-key-icon", "aria-hidden": true }, key);
+        if (view.points !== "true") svgElement("line", { x1: 1, x2: 23, y1: 8, y2: 8, stroke: colors[i], "stroke-width": 2, "stroke-dasharray": dash[i] }, swatch);
+        marker(swatch, 12, 8, i, 3);
+        key.append(document.createTextNode(label));
+        if (interactive) {
+          key.type = "button";
+          key.setAttribute("aria-pressed", "true");
+          key.addEventListener("click", () => {
+            if (visible[i] && visible.filter(Boolean).length === 1) return;
+            visible[i] = !visible[i];
+            key.setAttribute("aria-pressed", String(visible[i]));
+            updateLegendState();
+            draw();
+          });
+        }
+        legend.append(key);
+      });
+      updateLegendState();
+    }
+
+    function updateLegendState() {
+      const onlyOne = visible.filter(Boolean).length === 1;
+      legend.querySelectorAll("button").forEach((key, i) => {
+        key.setAttribute("aria-disabled", String(onlyOne && visible[i]));
+      });
+    }
+
+    function choose() {
+      view = views[select.selectedIndex];
+      views.forEach(candidate => { candidate.element.hidden = candidate !== view; });
+      visible = view.labels.map(() => true);
+      selection = 0;
+      slider.max = String(view.rows.length - 1);
+      figure.querySelector(".opt-y-label").textContent = view.y + (view.yscale === "log" ? " (log scale)" : "");
+      figure.querySelector(".opt-x-label").textContent = view.x + (view.scale === "log" ? " (log scale)" : "");
+      drawLegend();
+      draw();
+    }
+
+    function inspectPointer(event) {
+      if (!coordinates) return;
+      const x = event.clientX - plot.getBoundingClientRect().left;
+      let closest = 0;
+      coordinates.forEach((coordinate, i) => {
+        if (Math.abs(coordinate-x) < Math.abs(coordinates[closest]-x)) closest = i;
+      });
+      if (closest !== selection) showReading(closest);
+    }
+
+    select.addEventListener("change", choose);
+    slider.addEventListener("input", () => showReading(Number(slider.value)));
+    plot.addEventListener("pointermove", inspectPointer);
+    plot.addEventListener("pointerdown", inspectPointer);
+    figure.querySelector(".opt-interaction").hidden = false;
+    figure.classList.add("opt-enhanced");
+    choose();
+    if ("ResizeObserver" in window) {
+      new ResizeObserver(() => { if (plot.clientWidth !== lastWidth) draw(); }).observe(plot);
+    } else {
+      window.addEventListener("resize", draw);
+    }
+  }
+
+  document.querySelectorAll(".opt-figure").forEach(mount);
+})();
+</script>
