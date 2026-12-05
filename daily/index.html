@@ -226,25 +226,57 @@ const fieldIds=['goals','learned','research','tomorrow'];
 const expectedHeadings=[['Daily goals','\u4eca\u65e5\u76ee\u6807'],['What I learned','\u4eca\u5929\u5b66\u5230\u4e86\u4ec0\u4e48'],['Research notes','\u7814\u7a76\u8fdb\u5c55\u4e0e\u60f3\u6cd5'],['Reflection & tomorrow','\u590d\u76d8\u4e0e\u660e\u65e5\u8ba1\u5212']];
 let preferredMode='journal', calendarView, fieldLayout, lastRendered;
 function sections(source){
-  source=source.slice(0,blocksStart(source));
-  const heads=Array.from(source.matchAll(/^## ([^\r\n]+)\r?\n/gm)).filter(m=>!insideFence(source,m.index)&&expectedHeadings.some(names=>names.includes(m[1])));
-  if(heads.length!==4 || !heads.every((h,i)=>expectedHeadings[i].includes(h[1])))return null;
-  if(!/^# \d{4}-\d{2}-\d{2}\s*$/.test(source.slice(0,heads[0].index)))return null;
-  return heads.map((h,i)=>{
-    const start=h.index+h[0].length, end=heads[i+1]?.index??source.length;
-    const text=source.slice(start,end).replace(/(?:\r?\n)+$/,'');
+  const body=source.slice(0,blocksStart(source));
+  const fences=intervals(body);
+  const heads=Array.from(body.matchAll(/^##[ \t]+([^\r\n]+)(?:\r?\n|$)/gm))
+    .filter(h=>!fences.some(r=>h.index>=r.start&&h.index<r.end));
+  const parts=fieldIds.map(()=>({start:null,end:null,text:''}));
+  function span(start,end){
+    const text=body.slice(start,end).replace(/(?:\r?\n)+$/,'');
     return {start,end:start+text.length,text};
+  }
+  heads.forEach((h,i)=>{
+    const slot=expectedHeadings.findIndex(names=>names.includes(h[1].trim()));
+    if(slot>=0 && parts[slot].start===null)
+      parts[slot]=span(h.index+h[0].length,heads[i+1]?.index??body.length);
   });
+  // Free-form checklists can sit under the date with no section headings.
+  if(parts[0].start===null){
+    const title=/^# \d{4}-\d{2}-\d{2}[ \t]*(?:\r?\n|$)/.exec(body);
+    parts[0]=span(title?.[0].length??0,heads[0]?.index??body.length);
+  }
+  return parts;
+}
+function composeJournal(source,parts){
+  const patches=[],extra=[];
+  const newline=source.includes('\r\n')?'\r\n':'\n';
+  parts.forEach((part,i)=>{
+    const value=el(fieldIds[i]).value.replace(/\r?\n/g,newline);
+    if(value===part.text)return;
+    if(part.start===null){if(value)extra.push('## '+expectedHeadings[i][0]+newline+value);return}
+    let replacement=value;
+    // A header at EOF or just after the insertion must stay on its own line.
+    if(value && part.start && source[part.start-1]!=='\n')replacement=newline+replacement;
+    if(value && source.slice(part.end).startsWith('## '))replacement+=newline+newline;
+    patches.push({start:part.start,end:part.end,replacement});
+  });
+  let body=source;
+  if(extra.length){
+    const at=blocksStart(source);
+    body=source.slice(0,at)+newline+newline+extra.join(newline+newline)+newline+newline+source.slice(at);
+  }
+  for(const p of patches.sort((a,b)=>b.start-a.start))
+    body=body.slice(0,p.start)+p.replacement+body.slice(p.end);
+  return body;
 }
 function renderEditor(){
   const source=el('entry').value;
   if(preferredMode==='journal' && lastRendered===source && !el('fields').hidden && fieldLayout)return;
   const parts=sections(source);
   lastRendered=source;
-  fieldLayout=parts && {source,parts};
-  const journal=preferredMode==='journal' && !!parts;
+  fieldLayout={source,parts};
+  const journal=preferredMode==='journal';
   el('fields').hidden=!journal;el('rawPane').hidden=journal;
-  el('journalMode').disabled=!parts;
   el('journalMode').setAttribute('aria-pressed',String(journal));
   el('rawMode').setAttribute('aria-pressed',String(!journal));
   if(journal){parts.forEach((part,i)=>{const field=el(fieldIds[i]);if(field.value!==part.text)field.value=part.text});drawGoals();drawBlocks()}
@@ -253,12 +285,7 @@ for(const id of fieldIds){
   el(id).oninput=()=>{
     if(!fieldLayout)return;
     const {source,parts}=fieldLayout;
-    let at=0,body='';
-    parts.forEach((part,i)=>{
-      body+=source.slice(at,part.start)+el(fieldIds[i]).value;
-      at=part.end;
-    });
-    el('entry').value=lastRendered=body+source.slice(at);
+    el('entry').value=lastRendered=composeJournal(source,parts);
     el('entry').oninput();
   };
 }
@@ -314,9 +341,9 @@ function blocksStart(source){
 }
 function scanTasks(source){
   const ranges=intervals(source),tasks=[];
-  for(const m of source.matchAll(/^([ \t]*(?:[-+*]|\d+[.)])[ \t]+\[)([ xX])\]([ \t]*)([^\r\n]*)/gm)){
+  for(const m of source.matchAll(/^([ \t]*(?:[-+*–—]|\d+[.)])[ \t]*\[)([ xX]?)\]([ \t]*)([^\r\n]*)/gm)){
     if(ranges.some(r=>m.index>=r.start&&m.index<r.end))continue;
-    tasks.push({at:m.index+m[1].length,start:m.index,end:m.index+m[0].length,name:m[4],done:m[2]!==' ',nameAt:m.index+m[0].length-m[4].length});
+    tasks.push({at:m.index+m[1].length,start:m.index,end:m.index+m[0].length,name:m[4],done:/x/i.test(m[2]),markLength:m[2].length,nameAt:m.index+m[0].length-m[4].length});
   }
   return tasks;
 }
@@ -330,7 +357,7 @@ function drawGoals(){
     const check=element('input');check.type='checkbox';check.checked=task.done;check.setAttribute('aria-label','Complete '+(task.name||'task'));
     const name=element('input');name.type='text';name.value=task.name;name.placeholder='Task description';name.setAttribute('aria-label','Task '+(i+1));
     function update(change){const field=el('goals'),t=scanTasks(field.value)[i];if(!t)return;field.value=change(field.value,t);field.oninput()}
-    check.onchange=()=>update((s,t)=>s.slice(0,t.at)+(check.checked?'x':' ')+s.slice(t.at+1));
+    check.onchange=()=>update((s,t)=>s.slice(0,t.at)+(check.checked?'x':' ')+s.slice(t.at+t.markLength));
     name.oninput=()=>{update((s,t)=>s.slice(0,t.nameAt)+name.value+s.slice(t.end));check.setAttribute('aria-label','Complete '+(name.value||'task'))};
     row.append(check,name);root.append(row);
   });
@@ -397,7 +424,7 @@ async function entryFiles(){
   return folder?(await tree(folder.sha)).filter(f=>f.type==='blob').map(f=>({name:f.path,sha:f.sha})):[];
 }
 const filenamePattern=/^(\d{4}-\d{2}-\d{2})(?:-\d+)?\.md$/;
-const archiveKey=name=>'daily-task-index-v1:'+name;
+const archiveKey=name=>'daily-task-index-v2:'+name;
 function stored(key){try{return JSON.parse(localStorage.getItem(key))}catch{return null}}
 async function loadArchive(files,id,scan){
   const relevant=files.filter(f=>filenamePattern.test(f.name)),names=new Set(relevant.map(f=>f.name));
@@ -452,7 +479,7 @@ function drawBacklog(){
 function checkedText(src,t){
   const actual=scanTasks(src).find(x=>x.at===t.at&&x.name===t.name);
   if(!actual)throw Error('The task moved or changed. Refresh the list and try again.');
-  return src.slice(0,t.at)+'x'+src.slice(t.at+1);
+  return src.slice(0,t.at)+'x'+src.slice(t.at+actual.markLength);
 }
 async function completePast(name,t,record){
   if(busyFiles.has(name))return;
