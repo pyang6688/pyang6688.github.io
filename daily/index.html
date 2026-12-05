@@ -13,6 +13,19 @@
 @media(max-width:800px){.layout{grid-template-columns:minmax(0,1fr) 235px;gap:20px}.sheet-head,.sheet-body{padding:20px}}
 @media(max-width:680px){.mast{min-height:65px}.layout{display:flex;flex-direction:column;gap:18px;margin-top:18px}.sheet,.side{width:100%}.sheet h2{font-size:42px}.sheet-foot{padding:12px 16px}.side{display:grid;grid-template-columns:1fr}.repo{font-size:.82rem}.sheet-head,.sheet-body{padding:18px}.side section:first-child{padding-top:6px}.cal button{min-height:40px}.sheet-head .date-nav button{min-height:36px}}
 .field h3,.carry h3{font:600 1.13rem var(--serif);margin:0}.tools,.task-item,.block-head{display:flex;align-items:center;gap:8px}.tools{flex-wrap:wrap}.task-item{margin:8px 0}.task-item input[type=checkbox]{min-height:0;width:18px;height:18px;flex:none;accent-color:var(--rust);cursor:pointer}.task-item input[type=text]{min-width:0;flex:1;border:0;border-radius:0;border-bottom:1px solid var(--edge);background:transparent}.task-item:has(input:checked) input[type=text]{text-decoration:line-through;color:var(--muted)}.note-text{white-space:pre-wrap}.carry{margin:0 clamp(18px,3vw,36px);padding:18px 0;border-top:1px solid var(--edge)}.carry p,.origin,.empty{font-size:.85rem;color:var(--muted)}.carry label{cursor:pointer;overflow-wrap:anywhere;flex:1}.origin{font-variant-numeric:tabular-nums}.block{padding:12px;margin:10px 0;background:#f5f4ed;border:1px solid var(--edge);border-radius:6px}.block-head{justify-content:space-between;flex-wrap:wrap;margin-bottom:8px}.block input{width:9rem}.block textarea{font:14px/1.5 ui-monospace,monospace;background:var(--paper);border:1px solid var(--edge);padding:8px;min-height:76px}.formula{overflow-x:auto;text-align:center;padding:8px;font-size:1.18rem}.formula:empty{display:none}.task-item button,.block-head button{font-size:.78rem}.sheet{border-top:3px solid var(--rust)}.sheet-body{padding-top:22px}
+
+.note-editor{min-height:240px;margin:10px 0 0;padding:12px 4px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.85;border-block:1px solid var(--edge);outline-offset:4px}
+.note-editor:focus-visible{outline:2px solid var(--rust)}
+.note-editor:empty:before{content:"Write a note…";color:var(--muted);pointer-events:none}
+.note-math{display:inline-block;vertical-align:baseline;max-width:100%;cursor:pointer;color:var(--ink);border-radius:3px}
+.note-math:hover,.note-math:focus{background:var(--rust-soft)}
+.display-math{display:block;text-align:center;overflow-x:auto}
+.note-code{display:block;background:#f0f0e8;border-left:3px solid var(--edge);border-radius:3px;padding:8px 14px;margin:5px 0;white-space:pre;overflow-x:auto;cursor:pointer}
+.note-code small{display:block;color:var(--muted);font:600 .75rem var(--sans);margin-bottom:3px}
+.note-code code{font:.92rem/1.6 ui-monospace,Consolas,monospace;color:#293633}
+.note-code .keyword{color:#743b72}.note-code .string{color:#31694c}.note-code .comment{color:#62695c;font-style:italic}.note-code .numeric{color:#93412b}
+#atomInspector{display:block;margin:8px 0;padding:10px 12px;border:1px solid var(--edge);border-radius:6px;background:#f4f2e9;white-space:normal;line-height:1.4}
+#atomInspector label{font:600 .85rem var(--sans)}#atomInspector textarea{margin:6px 0;padding:8px;border:1px solid var(--edge);background:var(--paper);font:.94rem/1.5 ui-monospace,monospace}#atomLanguage{width:8rem}#atomInspector button{min-height:28px}
 </style><script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE" crossorigin="anonymous"></script></head>
 <body><main>
 <header class="mast"><div class="brand"><span class="book" aria-hidden="true"></span><h1>Daily Progress</h1></div><a class="repo" href="https://github.com/pyang6688/daily-progress" target="_blank" rel="noopener noreferrer">GitHub repository ↗</a></header>
@@ -20,9 +33,9 @@
 <div class="sheet-body"><div class="tabset" role="group" aria-label="Editor view"><button id="journalMode" aria-pressed="true">Journal</button><button id="rawMode" aria-pressed="false">Markdown</button></div>
 <div id="fields">
 <section class="field"><div class="row"><h3>Daily goals</h3><button id="addTask">+ Add task</button></div><div id="tasks"></div><textarea id="goals" rows="2" aria-label="Daily goals Markdown" hidden></textarea><p id="goalNotes" class="note-text"></p><button id="editGoalText" hidden>Edit goal text in Markdown</button></section>
-<div class="field"><label for="learned">What I learned</label><textarea id="learned" rows="2" placeholder="An idea, a skill, or something that clicked…"></textarea></div>
-<div class="field"><label for="research">Research notes</label><textarea id="research" rows="2" placeholder="Findings, questions, and experiments…"></textarea></div>
-<div class="field"><label for="tomorrow">Reflection &amp; tomorrow</label><textarea id="tomorrow" rows="2" placeholder="What worked? What comes next?"></textarea></div><section class="field"><div class="row"><h3>Equations &amp; code</h3><div class="tools"><button id="addEquation">+ Equation</button><button id="addCode">+ Code</button></div></div><div id="blocks"></div></section></div>
+<section class="field" id="noteSection"><div class="row"><h3 id="notesLabel">Notes</h3><div class="tools"><button id="addEquation">+ Equation</button><button id="addCode">+ Code</button></div></div>
+<div id="note" class="note-editor" contenteditable="true" role="textbox" aria-labelledby="notesLabel" aria-multiline="true" spellcheck="true"></div>
+<div id="atomInspector" contenteditable="false" hidden><div class="row"><label for="atomInput" id="atomLabel">LaTeX</label><label id="langRow">Language <input id="atomLanguage" autocomplete="off" spellcheck="false"></label></div><textarea id="atomInput" rows="3" spellcheck="false"></textarea><div class="tools"><button id="finishAtom" class="primary">Done</button><button id="removeAtom">Remove</button></div></div></section></div>
 <div id="rawPane" hidden><label class="raw-label" for="entry">Entry Markdown</label><textarea id="entry" spellcheck="false" aria-describedby="status"></textarea></div></div>
 <section class="carry" aria-labelledby="carryTitle"><div class="row"><h3 id="carryTitle">Unfinished from earlier days</h3><button id="refreshTasks">Refresh</button></div><div id="backlog"></div><p id="backlogState" role="status"></p><p id="taskUpdate" role="status"></p></section><footer class="sheet-foot"><div class="actions"><p id="status" role="status"></p><button id="retry">Sync now</button></div><p id="err" role="alert"></p><div id="conflict" hidden><p>The repository has a different version. Copy your draft if you want to keep both.</p><button id="useRemote">Use repository version</button> <button id="useLocal">Keep my draft</button></div></footer></article>
 <aside class="side"><section aria-label="Journal calendar"><h3>Calendar</h3><div class="month-nav"><strong id="calendarMonth"></strong><div class="date-nav"><button id="previousMonth" aria-label="Previous month">‹</button><button id="nextMonth" aria-label="Next month">›</button></div></div><div id="calendar" class="cal"></div><div class="datejump"><label for="date" class="sr">Entry date</label><input id="date" type="date"><button id="todayButton">Today</button></div></section>
@@ -34,7 +47,7 @@
 const el = id => document.getElementById(id);
 const repository = 'https://api.github.com/repos/pyang6688/daily-progress';
 const draftKey = d => 'pages-daily-progress-v1:' + d;
-const initial = d => '# '+d+'\n\n## Daily goals\n\n\n## What I learned\n\n\n## Research notes\n\n\n## Reflection & tomorrow\n';
+const initial = d => '# '+d+'\n\n## Daily goals\n\n\n## Notes\n';
 const today = new Date();
 el('date').value = [today.getFullYear(),String(today.getMonth()+1).padStart(2,'0'),String(today.getDate()).padStart(2,'0')].join('-');
 let token='', session=0, timer, saving=false;
@@ -222,73 +235,50 @@ async function restore(){
 el('useRemote').onclick=()=>{const d=current(),s=state(d);if(!s.remote || !confirm('Replace this draft with the repository version?'))return;s.dirty=false;reconcile(d,s.remote);notice(d,'Repository version restored.')};
 el('useLocal').onclick=()=>{const d=current(),s=state(d);if(!s.remote || !confirm('Update the repository file with the current draft?'))return;s.base=s.remote.text;s.remote=undefined;persist(d);sync(d)};
 window.addEventListener('online',()=>sync(current()));document.addEventListener('visibilitychange',()=>{if(document.hidden&&state(current()).dirty)sync(current())});
-const fieldIds=['goals','learned','research','tomorrow'];
-const expectedHeadings=[['Daily goals','\u4eca\u65e5\u76ee\u6807'],['What I learned','\u4eca\u5929\u5b66\u5230\u4e86\u4ec0\u4e48'],['Research notes','\u7814\u7a76\u8fdb\u5c55\u4e0e\u60f3\u6cd5'],['Reflection & tomorrow','\u590d\u76d8\u4e0e\u660e\u65e5\u8ba1\u5212']];
-let preferredMode='journal', calendarView, fieldLayout, lastRendered;
-function sections(source){
-  const body=source.slice(0,blocksStart(source));
-  const fences=intervals(body);
+let preferredMode='journal', calendarView, lastRendered, renderedDay;
+const legacyNoteHeadings=new Set(['What I learned','Research notes','Reflection & tomorrow','Blocks','今天学到了什么','研究进展与想法','复盘与明日计划']);
+function journalParts(source){
+  const title=/^# \d{4}-\d{2}-\d{2}[ \t]*(?:\r?\n|$)/.exec(source);
+  const body=source.slice(title?.[0].length||0),fences=intervals(body);
   const heads=Array.from(body.matchAll(/^##[ \t]+([^\r\n]+)(?:\r?\n|$)/gm))
-    .filter(h=>!fences.some(r=>h.index>=r.start&&h.index<r.end));
-  const parts=fieldIds.map(()=>({start:null,end:null,text:''}));
-  function span(start,end){
-    const text=body.slice(start,end).replace(/(?:\r?\n)+$/,'');
-    return {start,end:start+text.length,text};
-  }
-  heads.forEach((h,i)=>{
-    const slot=expectedHeadings.findIndex(names=>names.includes(h[1].trim()));
-    if(slot>=0 && parts[slot].start===null)
-      parts[slot]=span(h.index+h[0].length,heads[i+1]?.index??body.length);
+    .filter(h=>!fences.some(f=>h.index>=f.start&&h.index<f.end));
+  const notes=[],goals=[];
+  // Once in the new Notes section, everything after it is user-authored Markdown.
+  const boundary=heads.findIndex(h=>h[1].trim()==='Notes');
+  const sections=boundary<0?heads:heads.slice(0,boundary+1);
+  const pre=body.slice(0,sections[0]?.index??body.length);
+  const preTasks=scanTasks(pre);let pos=0,prose='';
+  for(const t of preTasks){prose+=pre.slice(pos,t.start);goals.push(pre.slice(t.start,t.end));pos=t.end}
+  prose+=pre.slice(pos);
+  const trimBreaks=t=>t.replace(/^(?:\r?\n)+|(?:\r?\n)+$/g,'');
+  if(prose.trim())notes.push(trimBreaks(prose));
+  sections.forEach((h,i)=>{
+    const name=h[1].trim(),end=sections[i+1]?.index??body.length;
+    const text=body.slice(h.index+h[0].length,end);
+    if(name==='Daily goals'||name==='今日目标'){const v=trimBreaks(text);if(v)goals.push(v)}
+    else if(name==='Notes'){notes.push(text)}
+    else if(legacyNoteHeadings.has(name)){const v=trimBreaks(text);if(v)notes.push(v)}
+    else notes.push(trimBreaks(body.slice(h.index,end)));
   });
-  // Free-form checklists can sit under the date with no section headings.
-  if(parts[0].start===null){
-    const title=/^# \d{4}-\d{2}-\d{2}[ \t]*(?:\r?\n|$)/.exec(body);
-    parts[0]=span(title?.[0].length??0,heads[0]?.index??body.length);
-  }
-  return parts;
+  return {goals:goals.join('\n'),notes:notes.join('\n\n')};
 }
-function composeJournal(source,parts){
-  const patches=[],extra=[];
-  const newline=source.includes('\r\n')?'\r\n':'\n';
-  parts.forEach((part,i)=>{
-    const value=el(fieldIds[i]).value.replace(/\r?\n/g,newline);
-    if(value===part.text)return;
-    if(part.start===null){if(value)extra.push('## '+expectedHeadings[i][0]+newline+value);return}
-    let replacement=value;
-    // A header at EOF or just after the insertion must stay on its own line.
-    if(value && part.start && source[part.start-1]!=='\n')replacement=newline+replacement;
-    if(value && source.slice(part.end).startsWith('## '))replacement+=newline+newline;
-    patches.push({start:part.start,end:part.end,replacement});
-  });
-  let body=source;
-  if(extra.length){
-    const at=blocksStart(source);
-    body=source.slice(0,at)+newline+newline+extra.join(newline+newline)+newline+newline+source.slice(at);
-  }
-  for(const p of patches.sort((a,b)=>b.start-a.start))
-    body=body.slice(0,p.start)+p.replacement+body.slice(p.end);
-  return body;
+function commitJournal(){
+  const raw=el('entry');
+  raw.value=lastRendered='# '+current()+'\n\n## Daily goals\n'+el('goals').value+'\n\n## Notes\n'+noteMarkdown();
+  raw.oninput();
 }
 function renderEditor(){
-  const source=el('entry').value;
-  if(preferredMode==='journal' && lastRendered===source && !el('fields').hidden && fieldLayout)return;
-  const parts=sections(source);
-  lastRendered=source;
-  fieldLayout={source,parts};
-  const journal=preferredMode==='journal';
+  const source=el('entry').value,journal=preferredMode==='journal';
+  if(journal&&lastRendered===source&&renderedDay===current()&&!el('fields').hidden)return;
+  renderedDay=current();lastRendered=source;
   el('fields').hidden=!journal;el('rawPane').hidden=journal;
-  el('journalMode').setAttribute('aria-pressed',String(journal));
-  el('rawMode').setAttribute('aria-pressed',String(!journal));
-  if(journal){parts.forEach((part,i)=>{const field=el(fieldIds[i]);if(field.value!==part.text)field.value=part.text});drawGoals();drawBlocks()}
+  el('journalMode').setAttribute('aria-pressed',String(journal));el('rawMode').setAttribute('aria-pressed',String(!journal));
+  closeInspector(false);
+  if(journal){
+    const data=journalParts(source);el('goals').value=data.goals;drawGoals();loadNote(data.notes);
+  }
 }
-for(const id of fieldIds){
-  el(id).oninput=()=>{
-    if(!fieldLayout)return;
-    const {source,parts}=fieldLayout;
-    el('entry').value=lastRendered=composeJournal(source,parts);
-    el('entry').oninput();
-  };
-}
+el('goals').oninput=commitJournal;
 el('journalMode').onclick=()=>{preferredMode='journal';renderEditor()};
 el('rawMode').onclick=()=>{preferredMode='markdown';renderEditor()};
 const formatDate=(value,options)=>value.toLocaleDateString('en-US',options);
@@ -334,11 +324,6 @@ function intervals(source){
   if(active)ranges.push({...active,end:source.length});
   return ranges;
 }
-function insideFence(source,index){return intervals(source).some(r=>index>=r.start&&index<r.end)}
-function blocksStart(source){
-  const match=Array.from(source.matchAll(/^## Blocks[ \t]*\r?$/gm)).find(m=>!insideFence(source,m.index));
-  return match?match.index:source.length;
-}
 function scanTasks(source){
   const ranges=intervals(source),tasks=[];
   for(const m of source.matchAll(/^([ \t]*(?:[-+*–—]|\d+[.)])[ \t]*\[)([ xX]?)\]([ \t]*)([^\r\n]*)/gm)){
@@ -368,56 +353,149 @@ el('addTask').onclick=()=>{
   field.value+=(field.value&&!field.value.endsWith('\n')?'\n':'')+'- [ ] ';field.oninput();
   drawGoals();el('tasks').querySelector('.task-item:last-child input[type=text]')?.focus();
 };
-function readBlocks(source){
-  const offset=blocksStart(source);
-  if(offset===source.length)return [];
-  const tail=source.slice(offset),blocks=[];
-  for(const range of intervals(tail)){
-    const raw=tail.slice(range.start,range.end);
-    const m=/^(`{3,}|~{3,})([^\r\n]*)\r?\n([\s\S]*)\r?\n(?:`{3,}|~{3,})\s*$/.exec(raw);
-    if(m)blocks.push({start:offset+range.start,end:offset+range.end,lang:m[2].trim(),body:m[3].replace(/\r$/,'')});
+const note=el('note'), atoms=new WeakMap();
+let rememberedRange=null, editingAtom=null;
+const makeText=s=>document.createTextNode(s);
+function noteTokens(s){
+  const result=[];let cursor=0;
+  function prose(text){
+    // Skip inline code and escaped dollars when looking for inline math.
+    const re=/(`+)(?!`)([^\n]*?)\1(?!`)|\\\$|\$\$([^\n]+?)\$\$|\$`([\s\S]*?)`\$|\$(?![\s$])((?:\\.|[^$\n\\])+?)(?<!\s)\$(?!\d)/g;
+    let at=0;
+    for(const m of text.matchAll(re)){
+      const expr=m[3]??m[4]??m[5];if(expr===undefined)continue;
+      result.push(text.slice(at,m.index),{kind:'math',body:expr,block:m[3]!==undefined,raw:m[0]});at=m.index+m[0].length;
+    }
+    result.push(text.slice(at));
   }
-  return blocks;
+  for(const r of intervals(s)){
+    prose(s.slice(cursor,r.start));const raw=s.slice(r.start,r.end);
+    const first=raw.indexOf('\n'),last=raw.lastIndexOf('\n');
+    const opening=/^ {0,3}(`{3,}|~{3,})([^\r\n]*)\r?$/.exec(raw.slice(0,first));
+    const closing=/^ {0,3}(`{3,}|~{3,})[ \t]*\r?$/.exec(raw.slice(last+1));
+    const eq=/^ *\$\$[ \t]*\r?\n([\s\S]*?)\r?\n *\$\$[ \t]*\r?$/.exec(raw);
+    if(first>=0 && opening && closing && opening[1][0]===closing[1][0] && closing[1].length>=opening[1].length){
+      const lang=opening[2].trim(),body=raw.slice(first+1,last).replace(/\r$/,'');
+      result.push({kind:lang==='math'?'math':'code',lang,body,block:true,raw});
+    }else if(eq)result.push({kind:'math',body:eq[1],block:true,raw});
+    else result.push(raw);
+    cursor=r.end;
+  }
+  prose(s.slice(cursor));return result;
 }
 function fenced(lang,body){
-  const ticks=Array.from(body.matchAll(/`+/g),m=>m[0].length);
-  const fence='`'.repeat(ticks.reduce((largest,n)=>Math.max(largest,n+1),3));
-  return fence+lang+'\n'+body+'\n'+fence;
+  const width=Array.from(body.matchAll(/`+/g)).reduce((n,m)=>Math.max(n,m[0].length+1),3);
+  const fence='`'.repeat(width);return fence+lang+'\n'+body+'\n'+fence;
 }
-function saveBlockSource(source){
-  const raw=el('entry');raw.value=lastRendered=source;
-  fieldLayout={source,parts:sections(source)};raw.oninput();
+function atomSource(a){
+  if(a.raw!==undefined)return a.raw;
+  if(a.kind==='code'||a.block||a.body.includes('\n'))return fenced(a.kind==='math'?'math':a.lang,a.body);
+  return '$`'+a.body+'`$';
 }
-function previewMath(out,expr){
-  out.replaceChildren();
-  if(!expr.trim())return;
-  if(!window.katex){out.textContent='LaTeX preview unavailable.';return}
-  try{window.katex.render(expr,out,{output:'mathml',displayMode:true,trust:false,throwOnError:true})}
-  catch{out.textContent='Check the LaTeX syntax.'}
+function codeView(source){
+  const code=element('code'),re=/(#[^\n]*|\/\/[^\n]*|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|\b(?:and|as|async|await|break|case|class|const|continue|def|else|except|export|False|for|from|function|if|import|in|let|new|None|null|return|self|throw|True|try|var|while|with|yield)\b|\b\d+(?:\.\d+)?\b)/g;
+  let cursor=0;
+  for(const m of source.matchAll(re)){
+    code.append(makeText(source.slice(cursor,m.index)));const span=element('span',m[0]);span.className=/^(#|\/\/)/.test(m[0])?'comment':/^["']/.test(m[0])?'string':/^\d/.test(m[0])?'numeric':'keyword';code.append(span);cursor=m.index+m[0].length;
+  }
+  code.append(makeText(source.slice(cursor)));return code;
 }
-function drawBlocks(){
-  const root=el('blocks');root.replaceChildren();
-  readBlocks(el('entry').value).forEach((block,i)=>{
-    const math=block.lang==='math',card=element('div'),head=element('div'),area=element('textarea'),preview=element('div');
-    card.className='block';head.className='block-head';preview.className='formula';
-    head.append(element('strong',math?'Equation':'Code'));
-    const language=element('input');language.setAttribute('aria-label','Code language');language.placeholder='Language';language.value=block.lang;
-    if(!math)head.append(language);
-    function replace(value){const src=el('entry').value,b=readBlocks(src)[i];if(!b)return;saveBlockSource(src.slice(0,b.start)+value+src.slice(b.end))}
-    head.append(action('Remove',()=>{if(!confirm('Remove this block?'))return;replace('');drawBlocks()}));
-    area.value=block.body;area.setAttribute('aria-label',math?'LaTeX equation':'Code snippet');area.spellcheck=false;area.placeholder=math?'e.g. E = mc^2':'Write or paste code';
-    const update=()=>{let lang=math?'math':language.value.replace(/[^a-zA-Z0-9_+#.-]/g,'');if(!math&&lang==='math')lang='text';replace(fenced(lang,area.value));if(math)previewMath(preview,area.value)};
-    language.oninput=area.oninput=update;card.append(head,area);
-    if(math){card.append(preview);previewMath(preview,area.value)}
-    root.append(card);
-  });
+function paintAtom(node){
+  const a=atoms.get(node);node.replaceChildren();
+  node.className=a.kind==='code'?'note-code':a.block||a.body.includes('\n')?'note-math display-math':'note-math';
+  node.setAttribute('aria-label',a.kind==='code'?'Edit code block':'Edit equation');
+  if(a.kind==='code'){const tag=element('small',a.lang||'Code');node.append(tag,codeView(a.body||' '));return}
+  node.removeAttribute('title');
+  if(!a.body||!window.katex){node.textContent=a.body||'Equation';return}
+  try{window.katex.render(a.body,node,{output:'mathml',displayMode:a.block||a.body.includes('\n'),throwOnError:true,trust:false})}
+  catch{node.textContent=a.body;node.title='Check the LaTeX syntax'}
 }
-function addBlock(kind){
-  const src=el('entry').value,prefix=blocksStart(src)===src.length?'\n\n## Blocks':'';
-  saveBlockSource(src+prefix+'\n\n'+fenced(kind,'')+'\n');drawBlocks();el('blocks').querySelector('.block:last-child textarea')?.focus();
+function atom(a){
+  const n=element('span');n.contentEditable='false';n.tabIndex=0;n.setAttribute('role','button');atoms.set(n,a);paintAtom(n);
+  n.onclick=()=>openInspector(n);
+  n.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();openInspector(n)}};
+  return n;
 }
-el('addEquation').onclick=()=>addBlock('math');el('addCode').onclick=()=>addBlock('');
-window.addEventListener('load',()=>{if(!el('fields').hidden)drawBlocks()});
+function pieces(s){return noteTokens(s).map(t=>typeof t==='string'?makeText(t):atom(t))}
+function loadNote(s){rememberedRange=null;note.replaceChildren(...pieces(s))}
+function noteMarkdown(){
+  const chunks=[];
+  function visit(n){
+    if(n===el('atomInspector'))return;
+    if(atoms.has(n)){chunks.push(atoms.get(n));return}
+    if(n.nodeType===Node.TEXT_NODE){chunks.push(n.data);return}
+    if(n.nodeName==='BR'){chunks.push('\n');return}
+    const line=n.nodeName==='DIV'||n.nodeName==='P';
+    if(line&&n.previousSibling)chunks.push('\n');
+    for(const child of n.childNodes)visit(child);
+  }
+  for(const n of note.childNodes)visit(n);
+  let out='',afterBlock=false;
+  for(const chunk of chunks){
+    const isBlock=typeof chunk!=='string' && (chunk.kind==='code'||chunk.block||chunk.body.includes('\n'));
+    const text=typeof chunk==='string'?chunk:atomSource(chunk);
+    if(!text)continue;
+    if((isBlock||afterBlock)&&out&&!out.endsWith('\n')&&!text.startsWith('\n'))out+='\n';
+    out+=text;afterBlock=isBlock;
+  }
+  return out;
+}
+function selectionInNote(){
+  const s=getSelection();if(!s.rangeCount)return null;
+  const r=s.getRangeAt(0);return note.contains(r.commonAncestorContainer)&&!el('atomInspector').contains(r.commonAncestorContainer)?r:null;
+}
+function place(r){note.focus({preventScroll:true});const s=getSelection();s.removeAllRanges();s.addRange(r);rememberedRange=r.cloneRange()}
+function caretAfter(node){const r=document.createRange();r.setStartAfter(node);r.collapse(true);place(r)}
+document.addEventListener('selectionchange',()=>{const r=selectionInNote();if(r)rememberedRange=r.cloneRange()});
+function closeInspector(focus){
+  const target=editingAtom;editingAtom=null;
+  const panel=el('atomInspector');panel.hidden=true;el('noteSection').append(panel);
+  if(focus&&target&&note.contains(target))caretAfter(target);
+}
+function openInspector(node){
+  closeInspector(false);editingAtom=node;const a=atoms.get(node),panel=el('atomInspector');
+  node.after(panel);panel.hidden=false;
+  el('atomLabel').textContent=a.kind==='code'?'Code':'LaTeX';el('langRow').hidden=a.kind!=='code';
+  el('atomLanguage').value=a.lang||'';el('atomInput').value=a.body;el('atomInput').focus();el('atomInput').select();
+}
+function insertAtom(kind){
+  let r=selectionInNote()||rememberedRange;
+  if(!r||!note.contains(r.commonAncestorContainer)){r=document.createRange();r.selectNodeContents(note);r.collapse(false)}
+  r=r.cloneRange();closeInspector(false);const picked=r.toString();r.deleteContents();
+  const n=atom({kind,body:picked||(kind==='math'?'x':''),lang:'',block:kind==='code'});r.insertNode(n);
+  caretAfter(n);commitJournal();openInspector(n);
+}
+for(const [id,kind] of [['addEquation','math'],['addCode','code']]){
+  el(id).onmousedown=e=>e.preventDefault();el(id).onclick=()=>insertAtom(kind);
+}
+function changeAtom(){if(!editingAtom)return;const a=atoms.get(editingAtom);delete a.raw;a.body=el('atomInput').value;if(a.kind==='code'){a.lang=el('atomLanguage').value.replace(/[^a-zA-Z0-9.+_#-]/g,'');if(a.lang==='math')a.lang='text'}paintAtom(editingAtom);commitJournal()}
+el('atomInput').oninput=el('atomLanguage').oninput=changeAtom;
+el('finishAtom').onclick=()=>closeInspector(true);
+el('removeAtom').onclick=()=>{const n=editingAtom;if(!n)return;closeInspector(true);n.remove();commitJournal()};
+el('atomInspector').onkeydown=e=>{if(e.key==='Escape'||((e.ctrlKey||e.metaKey)&&e.key==='Enter')){e.preventDefault();closeInspector(true)}};
+note.addEventListener('pointerdown',e=>{if(!el('atomInspector').contains(e.target)&&!e.target.closest('[role=button]'))closeInspector(false)});
+note.addEventListener('beforeinput',e=>{
+  if(el('atomInspector').contains(e.target))return;
+  if(e.inputType==='insertParagraph'||e.inputType==='insertLineBreak'){e.preventDefault();document.execCommand('insertText',false,'\n')}
+});
+note.addEventListener('paste',e=>{if(el('atomInspector').contains(e.target))return;e.preventDefault();document.execCommand('insertText',false,e.clipboardData.getData('text/plain'))});
+note.addEventListener('drop',e=>{if(!el('atomInspector').contains(e.target))e.preventDefault()});
+function typesetAtCaret(){
+  const r=selectionInNote();if(!r||!r.collapsed||r.startContainer.nodeType!==Node.TEXT_NODE)return;
+  const t=r.startContainer;if(t.parentNode!==note)return;
+  const prefix=t.data.slice(0,r.startOffset),tokens=noteTokens(prefix);
+  if(!tokens.some(n=>typeof n!=='string'))return;
+  const tail=makeText(t.data.slice(r.startOffset));
+  t.replaceWith(...tokens.map(n=>typeof n==='string'?makeText(n):atom(n)),tail);
+  const cursor=document.createRange();cursor.setStart(tail,0);cursor.collapse(true);place(cursor);
+}
+note.oninput=e=>{
+  if(el('atomInspector').contains(e.target))return;
+  if(!e.isComposing)typesetAtCaret();
+  commitJournal();
+};
+note.addEventListener('compositionend',()=>{typesetAtCaret();commitJournal()});
+window.addEventListener('load',()=>note.querySelectorAll('.note-math').forEach(paintAtom));
 async function entryFiles(){
   async function tree(ref){const r=await api('/git/trees/'+ref);if(!r.ok)throw apiError(r);const t=await r.json();if(t.truncated)throw Error('GitHub returned an incomplete file list.');return t.tree}
   const folder=(await tree('main')).find(f=>f.path==='entries'&&f.type==='tree');
@@ -511,3 +589,4 @@ el('refreshTasks').onclick=()=>{if(token)listHistory();else{drawBacklog();el('au
 openDay(selected);
 restore();
 </script></body></html>
+
