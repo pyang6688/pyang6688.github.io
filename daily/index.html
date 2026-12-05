@@ -13,9 +13,9 @@
 <body>
 <main><header><h1>每日记录</h1><a href="https://github.com/pyang6688/daily-progress" target="_blank" rel="noopener noreferrer">daily-progress ↗</a></header>
 <details id="auth" open><summary>连接 GitHub</summary>
-<p>首次使用时，创建一个只授权 <strong>daily-progress</strong> 的细粒度令牌，选择 <strong>Contents → Read and write</strong>。令牌只在当前页面内存中使用，刷新后需重新输入。</p>
+<p>首次使用时，创建一个只授权 <strong>daily-progress</strong> 的细粒度令牌，选择 <strong>Contents → Read and write</strong>。在自己的设备上启用自动连接后，令牌会加密保存在这个浏览器中，有效期内可重复使用。</p>
 <p><a href="https://github.com/settings/personal-access-tokens/new?name=Daily+Progress+Pages&amp;target_name=pyang6688&amp;contents=write" target="_blank" rel="noopener noreferrer">在 GitHub 创建令牌 ↗</a></p>
-<label for="token">仓库令牌</label> <input id="token" type="password" autocomplete="off" spellcheck="false"> <button id="connect" class="primary">连接</button> <button id="disconnect" hidden>断开</button>
+<label for="token">仓库令牌</label> <input id="token" type="password" autocomplete="off" spellcheck="false"> <button id="connect" class="primary">连接</button> <p><label><input id="remember" type="checkbox" checked> 记住这台设备，下次自动连接</label></p><button id="disconnect" hidden>断开并忘记这台设备</button><p id="deviceStatus" role="status"></p>
 </details>
 <section><div class="bar"><div><label for="date">记录日期</label> <input id="date" type="date"></div><button id="retry">立即同步</button></div>
 <label for="entry" style="display:block;margin-top:16px">当天记录</label><textarea id="entry" spellcheck="false" aria-describedby="status"></textarea>
@@ -130,19 +130,85 @@ function switchDay(d){
 el('date').onchange=e=>switchDay(e.target.value);
 el('entry').oninput=()=>{const d=current(),s=state(d);s.text=el('entry').value;s.dirty=true;const ok=persist(d);notice(d,token?'等待自动同步…':'草稿尚未同步，请连接 GitHub。',ok?'':'浏览器无法保存草稿。');schedule(d)};
 el('retry').onclick=()=>{if(!token){el('auth').open=true;el('token').focus();return}sync(current())};
-el('connect').onclick=async()=>{
-  const candidate=el('token').value.trim();if(!candidate)return;
-  el('connect').disabled=true;const id=++session;token=candidate;el('token').value='';
+let dbPromise;
+function deviceStore(){
+  if(!dbPromise) dbPromise=new Promise((resolve,reject)=>{
+    const request=indexedDB.open('daily-progress-device-v1',1);
+    request.onupgradeneeded=()=>request.result.createObjectStore('connection');
+    request.onsuccess=()=>resolve(request.result);
+    request.onerror=()=>reject(request.error);
+  }).catch(error=>{dbPromise=undefined;throw error});
+  return dbPromise;
+}
+async function deviceRecord(operation,record){
+  const db=await deviceStore();
+  return new Promise((resolve,reject)=>{
+    const tx=db.transaction('connection',operation==='get'?'readonly':'readwrite');
+    const store=tx.objectStore('connection');
+    let request;
+    if(operation==='get')request=store.get('github');
+    else if(operation==='forget')request=store.delete('github');
+    else request=store.put(record,'github');
+    tx.oncomplete=()=>resolve(request.result);
+    tx.onabort=()=>reject(tx.error || Error('无法访问设备存储'));
+    tx.onerror=()=>reject(tx.error);
+  });
+}
+async function seal(value){
+  const key=await crypto.subtle.generateKey({name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+  const iv=crypto.getRandomValues(new Uint8Array(12));
+  const ciphertext=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(value));
+  return {key,iv,ciphertext};
+}
+async function unseal(record){
+  const bytes=await crypto.subtle.decrypt({name:'AES-GCM',iv:record.iv},record.key,record.ciphertext);
+  return new TextDecoder().decode(bytes);
+}
+async function connect(candidate,restoring=false){
+  if(!candidate)return;
+  el('connect').disabled=true;const id=++session;
+  let invalid=false;
   try{
-    const r=await api('');if(!r.ok)throw apiError(r);const repo=await r.json();
+    const r=await fetch(repository,{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',headers:{Authorization:'Bearer '+candidate,Accept:'application/vnd.github+json'}});
+    if(!r.ok){invalid=r.status===401;throw apiError(r)}
+    const repo=await r.json();
     if(repo.full_name!=='pyang6688/daily-progress'||repo.private!==true)throw Error('目标仓库必须为私有。');
-    if(id!==session)return;el('auth').open=false;el('disconnect').hidden=false;listHistory();sync(current());
-  }catch(e){if(id===session){token='';notice(current(),'连接失败。',e.message)}}
-  finally{el('connect').disabled=false}
+    if(id!==session)return;
+    if(!restoring){
+      try{
+        if(el('remember').checked)await deviceRecord('save',await seal(candidate));
+        else await deviceRecord('forget');
+        el('deviceStatus').textContent=el('remember').checked?'此浏览器已开启自动连接。':'仅本次连接。';
+      }catch{el('deviceStatus').textContent='浏览器未能更新设备设置。本次连接仍可使用。'}
+    }else el('deviceStatus').textContent='已从这台设备自动连接。';
+    if(id!==session)return;
+    token=candidate;el('auth').open=false;el('disconnect').hidden=false;listHistory();sync(current());
+  }catch(e){
+    if(id!==session)return;
+    if(restoring && invalid)await deviceRecord('forget').catch(()=>{});
+    el('auth').open=true;notice(current(),'连接失败。',e.message);
+  }finally{if(id===session)el('connect').disabled=false}
+}
+el('connect').onclick=()=>{const candidate=el('token').value.trim();el('token').value='';connect(candidate)};
+el('disconnect').onclick=async()=>{
+  token='';session++;clearTimeout(timer);pendingDays.clear();el('history').replaceChildren();
+  try{
+    await deviceRecord('forget');el('disconnect').hidden=true;el('deviceStatus').textContent='已移除此设备保存的令牌。';notice(current(),'已断开 GitHub。');
+  }catch{el('deviceStatus').textContent='当前连接已断开。无法清除保存的令牌，可清除此网站的浏览器数据。'}
 };
-el('disconnect').onclick=()=>{token='';session++;clearTimeout(timer);pendingDays.clear();el('disconnect').hidden=true;el('history').replaceChildren();notice(current(),'已断开 GitHub。')};
+async function restore(){
+  const id=session;
+  try{
+    const record=await deviceRecord('get');
+    if(!record || session!==id || el('token').value)return;
+    el('disconnect').hidden=false;
+    const value=await unseal(record);
+    if(id===session && !el('token').value)await connect(value,true);
+  }catch{el('deviceStatus').textContent='此浏览器暂时无法自动连接，仍可手动输入令牌。'}
+}
 el('useRemote').onclick=()=>{const d=current(),s=state(d);if(!s.remote || !confirm('用仓库版本替换当前草稿？'))return;s.dirty=false;reconcile(d,s.remote);notice(d,'已采用仓库版本。')};
 el('useLocal').onclick=()=>{const d=current(),s=state(d);if(!s.remote || !confirm('保留当前草稿并更新这个日期的仓库文件？'))return;s.base=s.remote.text;s.remote=undefined;persist(d);sync(d)};
 window.addEventListener('online',()=>sync(current()));document.addEventListener('visibilitychange',()=>{if(document.hidden&&state(current()).dirty)sync(current())});
 openDay(selected);
+restore();
 </script></body></html>
