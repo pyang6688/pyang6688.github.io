@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src https://api.github.com; form-action 'none'; base-uri 'none'; img-src 'none'">
+<title>每日记录 · Daily Progress</title>
+<style>
+:root{color-scheme:light;--ink:#142b29;--teal:#196358;--muted:#536a66;--edge:#c9d9d4}*{box-sizing:border-box}body{margin:0;background:#f3f7f5;color:var(--ink);font:16px/1.6 system-ui,sans-serif}main{max-width:960px;margin:auto;padding:38px 20px 64px}h1{margin:0;font-size:2rem}p{margin:.35rem 0 .75rem}header,.bar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}header{margin-bottom:22px}section,details{border:1px solid var(--edge);padding:18px 22px;margin:14px 0;background:#fff;border-radius:13px}label,summary{font-weight:650}summary,button{cursor:pointer}input,textarea,button{font:inherit;border-radius:7px;border:1px solid var(--edge);padding:.4rem .65rem}button{background:#fff;color:var(--ink)}button.primary{background:var(--teal);color:white}input[type=password]{max-width:100%;width:18rem}textarea{resize:vertical;display:block;width:100%;min-height:48vh;margin-top:12px;padding:14px;font:16px/1.75 ui-monospace,monospace;tab-size:2}a{color:var(--teal)}small,#status{color:var(--muted)}#status{margin:8px 0 0}#err{color:#962d20}button:focus-visible,summary:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #42a190}ul{margin:0;padding-left:20px}button:disabled{opacity:.55}[hidden]{display:none!important}@media(max-width:600px){main{padding:20px 12px}section,details{padding:14px}textarea{min-height:42vh}}
+</style>
+</head>
+<body>
+<main><header><h1>每日记录</h1><a href="https://github.com/pyang6688/daily-progress" target="_blank" rel="noopener noreferrer">daily-progress ↗</a></header>
+<details id="auth" open><summary>连接 GitHub</summary>
+<p>首次使用时，创建一个只授权 <strong>daily-progress</strong> 的细粒度令牌，选择 <strong>Contents → Read and write</strong>。令牌只在当前页面内存中使用，刷新后需重新输入。</p>
+<p><a href="https://github.com/settings/personal-access-tokens/new?name=Daily+Progress+Pages&amp;target_name=pyang6688&amp;contents=write" target="_blank" rel="noopener noreferrer">在 GitHub 创建令牌 ↗</a></p>
+<label for="token">仓库令牌</label> <input id="token" type="password" autocomplete="off" spellcheck="false"> <button id="connect" class="primary">连接</button> <button id="disconnect" hidden>断开</button>
+</details>
+<section><div class="bar"><div><label for="date">记录日期</label> <input id="date" type="date"></div><button id="retry">立即同步</button></div>
+<label for="entry" style="display:block;margin-top:16px">当天记录</label><textarea id="entry" spellcheck="false" aria-describedby="status"></textarea>
+<p id="status" role="status"></p><p id="err" role="alert"></p><div id="conflict" hidden><p>仓库里已有另一个版本。可先复制草稿，再选择保留哪个版本。</p><button id="useRemote">采用仓库版本</button> <button id="useLocal">用当前草稿更新仓库</button></div></section>
+<details><summary>历史记录</summary><p>选日期可打开网页记录。通过 Issue 生成的历史记录可从对应文件查看。</p><ul id="history"></ul></details>
+</main>
+<script>
+'use strict';
+const el = id => document.getElementById(id);
+const repository = 'https://api.github.com/repos/pyang6688/daily-progress';
+const draftKey = d => 'pages-daily-progress-v1:' + d;
+const initial = d => '# '+d+'\n\n## 今日目标\n- [ ] \n\n## 今天学到了什么\n\n\n## 研究进展与想法\n\n\n## 复盘与明日计划\n';
+const today = new Date();
+el('date').value = [today.getFullYear(),String(today.getMonth()+1).padStart(2,'0'),String(today.getDate()).padStart(2,'0')].join('-');
+let token='', session=0, timer, saving=false;
+const days=new Map(), pendingDays=new Set();
+function current(){return el('date').value}
+function state(d) {
+  if(!days.has(d)){
+    let cached=null;
+    try {cached=JSON.parse(localStorage.getItem(draftKey(d)))} catch {}
+    days.set(d,cached && typeof cached.text==='string' ? {...cached,remote:undefined,loaded:false} : {text:initial(d),base:null,dirty:false,loaded:false});
+  }
+  return days.get(d);
+}
+function persist(d){
+  const s=state(d);
+  try{localStorage.setItem(draftKey(d),JSON.stringify({text:s.text,base:s.base,dirty:s.dirty}));return true}
+  catch{return false}
+}
+function notice(d,msg,error=''){
+  if(d!==current())return;
+  el('status').textContent=msg;el('err').textContent=error;
+  el('conflict').hidden=state(d).remote===undefined;
+}
+function show(d){if(d===current() && el('entry').value!==state(d).text)el('entry').value=state(d).text}
+async function api(path,options={}){
+  return fetch(repository+path,{...options,cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json',...(options.body?{'Content-Type':'application/json'}:{})}});
+}
+function apiError(r){return Error('GitHub '+r.status+(r.status===401?'：令牌无效或已过期。':r.status===403||r.status===404?'：请检查仓库选择及 Contents 权限。':'：请稍后重试。'))}
+const pathFor=d=>'/contents/entries/'+d+'.md';
+function encode(t){return btoa(Array.from(new TextEncoder().encode(t),b=>String.fromCharCode(b)).join(''))}
+async function remote(d){
+  const r=await api(pathFor(d)+'?ref=main');
+  if(r.status===404)return {text:null,sha:null};
+  if(!r.ok)throw apiError(r);
+  const f=await r.json();if(f.encoding!=='base64')throw Error('该文件过大，请在 GitHub 中打开。');
+  return {text:new TextDecoder().decode(Uint8Array.from(atob(f.content),c=>c.charCodeAt(0))),sha:f.sha};
+}
+function reconcile(d,r){
+  const s=state(d);s.loaded=true;
+  if(s.dirty && r.text!==s.base && r.text!==s.text){s.remote=r;notice(d,'保留了本地草稿。','仓库中的同一天记录已修改。');return false}
+  s.remote=undefined;s.sha=r.sha;s.base=r.text;
+  if(!s.dirty)s.text=r.text??initial(d);
+  if(s.text===r.text)s.dirty=false;
+  persist(d);show(d);return true;
+}
+async function sync(d){
+  if(!token||!d)return;
+  if(saving){pendingDays.add(d);return}
+  const s=state(d),id=session;
+  if(s.remote!==undefined)return;
+  saving=true;let repeat=false;
+  try{
+    notice(d,'正在与 GitHub 同步…');
+    const r=await remote(d);if(id!==session)return;
+    if(!reconcile(d,r))return;
+    if(!s.dirty){notice(d,r.sha?'已从 GitHub 读取':'可以开始填写，停笔后会自动保存到 GitHub。');return}
+    const sent=s.text;
+    const res=await api(pathFor(d),{method:'PUT',body:JSON.stringify({message:'Update daily progress for '+d,branch:'main',content:encode(sent),...(r.sha?{sha:r.sha}:{})})});
+    if(id!==session)return;
+    if(!res.ok){if(res.status===409||res.status===422){const latest=await remote(d);if(id!==session||!reconcile(d,latest))return}throw apiError(res)}
+    const result=await res.json();if(id!==session)return;
+    s.base=sent;s.sha=result.content.sha;s.dirty=s.text!==sent;persist(d);repeat=s.dirty;
+    notice(d,'已保存到 GitHub · '+new Date().toLocaleTimeString());if(!r.sha)listHistory();
+  }catch(e){if(id===session)notice(d,'GitHub 尚未同步。',e.message)}
+  finally{
+    saving=false;
+    if(repeat)pendingDays.add(d);
+    const next=pendingDays.values().next().value;
+    if(next){pendingDays.delete(next);queueMicrotask(()=>sync(next))}
+  }
+}
+function schedule(d){clearTimeout(timer);if(token)timer=setTimeout(()=>sync(d),1800)}
+function openDay(d){
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(d))return;
+  el('date').value=d;show(d);const s=state(d);
+  notice(d,s.dirty?'有待同步的本地草稿。':token?'正在读取…':'可以先填写草稿，连接 GitHub 后自动保存。');
+  if(token)sync(d);
+}
+async function listHistory(){
+  const id=session;
+  try{
+    const r=await api('/contents/entries?ref=main');if(!r.ok||id!==session)return;
+    const files=await r.json();if(id!==session||!Array.isArray(files))return;
+    const ul=el('history');ul.replaceChildren();
+    for(const f of files.filter(x=>/^\d{4}-\d{2}-\d{2}(?:-\d+)?\.md$/.test(x.name)).sort((a,b)=>b.name.localeCompare(a.name))){
+      const li=document.createElement('li'), a=document.createElement('a'),d=f.name.slice(0,10);a.textContent=f.name;
+      if(f.name===d+'.md'){a.href='#';a.onclick=e=>{e.preventDefault();switchDay(d)}}
+      else {a.href='https://github.com/pyang6688/daily-progress/blob/main/entries/'+f.name;a.target='_blank';a.rel='noopener noreferrer'}
+      li.append(a);ul.append(li);
+    }
+  }catch{}
+}
+let selected=current();
+function switchDay(d){
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(d)){el('date').value=selected;return}
+  const prev=selected;selected=d;el('date').value=d;clearTimeout(timer);
+  if(token && state(prev).dirty)sync(prev);
+  openDay(d);
+}
+el('date').onchange=e=>switchDay(e.target.value);
+el('entry').oninput=()=>{const d=current(),s=state(d);s.text=el('entry').value;s.dirty=true;const ok=persist(d);notice(d,token?'等待自动同步…':'草稿尚未同步，请连接 GitHub。',ok?'':'浏览器无法保存草稿。');schedule(d)};
+el('retry').onclick=()=>{if(!token){el('auth').open=true;el('token').focus();return}sync(current())};
+el('connect').onclick=async()=>{
+  const candidate=el('token').value.trim();if(!candidate)return;
+  el('connect').disabled=true;const id=++session;token=candidate;el('token').value='';
+  try{
+    const r=await api('');if(!r.ok)throw apiError(r);const repo=await r.json();
+    if(repo.full_name!=='pyang6688/daily-progress'||repo.private!==true)throw Error('目标仓库必须为私有。');
+    if(id!==session)return;el('auth').open=false;el('disconnect').hidden=false;listHistory();sync(current());
+  }catch(e){if(id===session){token='';notice(current(),'连接失败。',e.message)}}
+  finally{el('connect').disabled=false}
+};
+el('disconnect').onclick=()=>{token='';session++;clearTimeout(timer);pendingDays.clear();el('disconnect').hidden=true;el('history').replaceChildren();notice(current(),'已断开 GitHub。')};
+el('useRemote').onclick=()=>{const d=current(),s=state(d);if(!s.remote || !confirm('用仓库版本替换当前草稿？'))return;s.dirty=false;reconcile(d,s.remote);notice(d,'已采用仓库版本。')};
+el('useLocal').onclick=()=>{const d=current(),s=state(d);if(!s.remote || !confirm('保留当前草稿并更新这个日期的仓库文件？'))return;s.base=s.remote.text;s.remote=undefined;persist(d);sync(d)};
+window.addEventListener('online',()=>sync(current()));document.addEventListener('visibilitychange',()=>{if(document.hidden&&state(current()).dirty)sync(current())});
+openDay(selected);
+</script></body></html>
