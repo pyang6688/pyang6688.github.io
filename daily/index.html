@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src https://api.github.com; form-action 'none'; base-uri 'none'; img-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js; style-src 'unsafe-inline'; connect-src https://api.github.com; form-action 'none'; base-uri 'none'; img-src 'none'">
 <title>Daily Progress · Journal</title>
 <style>
 :root{color-scheme:light;--ink:#242a26;--muted:#60675e;--rust:#964029;--rust-soft:#f4e6dc;--edge:#d9d7cb;--paper:#fffdf7;--serif:Baskervville,"Iowan Old Style","Palatino Linotype",Georgia,serif;--sans:"Instrument Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
@@ -12,19 +12,19 @@
 .layout{display:grid;grid-template-columns:minmax(0,1fr) 278px;align-items:start;gap:clamp(20px,3vw,40px);margin-top:32px}.sheet{min-width:0;background:var(--paper);border:1px solid var(--edge);box-shadow:0 2px 3px #453c2810,0 10px 25px #453c2806}.sheet-head,.sheet-body,.sheet-foot{padding:clamp(18px,3vw,36px)}.sheet-head{border-bottom:1px solid var(--edge);padding-bottom:22px;position:relative}.sheet-head:before{content:"";position:absolute;left:-1px;top:-1px;width:64px;height:3px;background:var(--rust)}.weekday{color:var(--rust);font-size:.8rem;letter-spacing:.09em;font-weight:700;text-transform:uppercase;margin-bottom:7px}.sheet h2{font-size:clamp(36px,5vw,64px);letter-spacing:-.06em}.row{justify-content:space-between;flex-wrap:wrap}.sheet-body{padding-top:20px;padding-bottom:22px}.tabset{display:inline-flex;gap:2px;padding:3px;background:#eeede4;border-radius:7px}.tabset button{min-height:33px;padding:4px 12px;border:0;background:transparent;font-size:.84rem}.tabset button[aria-pressed=true]{background:var(--paper);box-shadow:0 1px 4px #232c2020}.field{margin-top:22px}.field label,.raw-label{font:600 1.08rem var(--serif);display:block;margin-bottom:4px}textarea{width:100%;resize:vertical;min-height:63px;background:repeating-linear-gradient(transparent 0 27px,#e7e5da 27px 28px);border:0;border-radius:0;padding:0 3px;line-height:28px;font:inherit;line-height:28px;color:var(--ink);display:block}.field textarea::placeholder{color:#75796d}.raw-label{margin-top:20px}#entry{min-height:368px;font:.95rem/28px "SFMono-Regular",Consolas,monospace}.sheet-foot{padding-top:15px;padding-bottom:15px;border-top:1px solid var(--edge);background:#faf9f2}.actions{justify-content:space-between}.sheet-foot p,.side p{font-size:.89rem;color:var(--muted)}#err{color:#a03723}#err:not(:empty),#conflict:not([hidden]){margin-top:10px}.side{min-width:0}.side section,.side details{padding:18px 0;border-bottom:1px solid var(--edge)}.side section:first-child{padding-top:0}.side h3,.side summary{font-weight:650;font-size:1rem}.month-nav{justify-content:space-between;margin:10px 0}.month-nav strong{font:500 1.25rem var(--serif)}.date-nav{gap:3px}.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center;gap:2px}.cal span,.cal button{font-size:.86rem}.cal span{color:var(--muted);padding:4px 0}.cal button{min-height:33px;border:0;padding:0;background:transparent;font-variant-numeric:tabular-nums}.cal button[aria-current=date]{outline:1px solid #aa9a85;outline-offset:-3px}.cal button[aria-pressed=true]{background:var(--rust);color:white}.cal button:hover{box-shadow:inset 0 0 0 1px var(--rust)}.datejump{display:flex;gap:8px;margin-top:12px;align-items:stretch}.datejump input{min-width:0;flex:1}.side details>summary{cursor:pointer}.side details p{margin:9px 0}.side input[type=password]{width:100%;margin:4px 0 8px}.check{font-size:.88rem;gap:5px;margin:8px 0 12px}.check input{accent-color:var(--rust)}button,input{font:inherit;color:inherit;border:1px solid var(--edge);border-radius:5px;min-height:36px;padding:5px 10px;background:var(--paper)}button{cursor:pointer;font-weight:550;font-size:.89rem}button:hover{border-color:#aca68e}button.primary{background:var(--rust);color:#fff;border-color:var(--rust)}button:disabled{opacity:.55}ul{padding-left:20px;margin:8px 0 0;overflow-wrap:anywhere}.stack{display:grid;gap:7px}.stack button{justify-self:start}.sr{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}.tokens{font-size:.9rem}.date-nav button{min-width:34px}.side input[type=checkbox]{min-height:0}button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--rust);outline-offset:2px}[hidden]{display:none!important}
 @media(max-width:800px){.layout{grid-template-columns:minmax(0,1fr) 235px;gap:20px}.sheet-head,.sheet-body{padding:20px}}
 @media(max-width:680px){.mast{min-height:65px}.layout{display:flex;flex-direction:column;gap:18px;margin-top:18px}.sheet,.side{width:100%}.sheet h2{font-size:42px}.sheet-foot{padding:12px 16px}.side{display:grid;grid-template-columns:1fr}.repo{font-size:.82rem}.sheet-head,.sheet-body{padding:18px}.side section:first-child{padding-top:6px}.cal button{min-height:40px}.sheet-head .date-nav button{min-height:36px}}
-</style></head>
+.field h3,.carry h3{font:600 1.13rem var(--serif);margin:0}.tools,.task-item,.block-head{display:flex;align-items:center;gap:8px}.tools{flex-wrap:wrap}.task-item{margin:8px 0}.task-item input[type=checkbox]{min-height:0;width:18px;height:18px;flex:none;accent-color:var(--rust);cursor:pointer}.task-item input[type=text]{min-width:0;flex:1;border:0;border-radius:0;border-bottom:1px solid var(--edge);background:transparent}.task-item:has(input:checked) input[type=text]{text-decoration:line-through;color:var(--muted)}.note-text{white-space:pre-wrap}.carry{margin:0 clamp(18px,3vw,36px);padding:18px 0;border-top:1px solid var(--edge)}.carry p,.origin,.empty{font-size:.85rem;color:var(--muted)}.carry label{cursor:pointer;overflow-wrap:anywhere;flex:1}.origin{font-variant-numeric:tabular-nums}.block{padding:12px;margin:10px 0;background:#f5f4ed;border:1px solid var(--edge);border-radius:6px}.block-head{justify-content:space-between;flex-wrap:wrap;margin-bottom:8px}.block input{width:9rem}.block textarea{font:14px/1.5 ui-monospace,monospace;background:var(--paper);border:1px solid var(--edge);padding:8px;min-height:76px}.formula{overflow-x:auto;text-align:center;padding:8px;font-size:1.18rem}.formula:empty{display:none}.task-item button,.block-head button{font-size:.78rem}.sheet{border-top:3px solid var(--rust)}.sheet-body{padding-top:22px}
+</style><script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE" crossorigin="anonymous"></script></head>
 <body><main>
 <header class="mast"><div class="brand"><span class="book" aria-hidden="true"></span><h1>Daily Progress</h1></div><a class="repo" href="https://github.com/pyang6688/daily-progress" target="_blank" rel="noopener noreferrer">GitHub repository ↗</a></header>
-<div class="layout"><article class="sheet" aria-labelledby="dayTitle">
-<header class="sheet-head"><p class="weekday" id="weekday"></p><div class="row"><h2 id="dayTitle">Journal entry</h2><div class="date-nav"><button id="previousDay" aria-label="Previous day">‹</button><button id="nextDay" aria-label="Next day">›</button></div></div></header>
+<div class="layout"><article class="sheet" aria-label="Journal entry">
 <div class="sheet-body"><div class="tabset" role="group" aria-label="Editor view"><button id="journalMode" aria-pressed="true">Journal</button><button id="rawMode" aria-pressed="false">Markdown</button></div>
 <div id="fields">
-<div class="field"><label for="goals">Daily goals</label><textarea id="goals" rows="2" placeholder="What would you like to finish?"></textarea></div>
+<section class="field"><div class="row"><h3>Daily goals</h3><button id="addTask">+ Add task</button></div><div id="tasks"></div><textarea id="goals" rows="2" aria-label="Daily goals Markdown" hidden></textarea><p id="goalNotes" class="note-text"></p><button id="editGoalText" hidden>Edit goal text in Markdown</button></section>
 <div class="field"><label for="learned">What I learned</label><textarea id="learned" rows="2" placeholder="An idea, a skill, or something that clicked…"></textarea></div>
 <div class="field"><label for="research">Research notes</label><textarea id="research" rows="2" placeholder="Findings, questions, and experiments…"></textarea></div>
-<div class="field"><label for="tomorrow">Reflection &amp; tomorrow</label><textarea id="tomorrow" rows="2" placeholder="What worked? What comes next?"></textarea></div></div>
+<div class="field"><label for="tomorrow">Reflection &amp; tomorrow</label><textarea id="tomorrow" rows="2" placeholder="What worked? What comes next?"></textarea></div><section class="field"><div class="row"><h3>Equations &amp; code</h3><div class="tools"><button id="addEquation">+ Equation</button><button id="addCode">+ Code</button></div></div><div id="blocks"></div></section></div>
 <div id="rawPane" hidden><label class="raw-label" for="entry">Entry Markdown</label><textarea id="entry" spellcheck="false" aria-describedby="status"></textarea></div></div>
-<footer class="sheet-foot"><div class="actions"><p id="status" role="status"></p><button id="retry">Sync now</button></div><p id="err" role="alert"></p><div id="conflict" hidden><p>The repository has a different version. Copy your draft if you want to keep both.</p><button id="useRemote">Use repository version</button> <button id="useLocal">Keep my draft</button></div></footer></article>
+<section class="carry" aria-labelledby="carryTitle"><div class="row"><h3 id="carryTitle">Unfinished from earlier days</h3><button id="refreshTasks">Refresh</button></div><div id="backlog"></div><p id="backlogState" role="status"></p><p id="taskUpdate" role="status"></p></section><footer class="sheet-foot"><div class="actions"><p id="status" role="status"></p><button id="retry">Sync now</button></div><p id="err" role="alert"></p><div id="conflict" hidden><p>The repository has a different version. Copy your draft if you want to keep both.</p><button id="useRemote">Use repository version</button> <button id="useLocal">Keep my draft</button></div></footer></article>
 <aside class="side"><section aria-label="Journal calendar"><h3>Calendar</h3><div class="month-nav"><strong id="calendarMonth"></strong><div class="date-nav"><button id="previousMonth" aria-label="Previous month">‹</button><button id="nextMonth" aria-label="Next month">›</button></div></div><div id="calendar" class="cal"></div><div class="datejump"><label for="date" class="sr">Entry date</label><input id="date" type="date"><button id="todayButton">Today</button></div></section>
 <details id="auth"><summary>GitHub connection</summary><p>Connect to save entries to your private <strong>daily-progress</strong> repository.</p><p><a href="https://github.com/settings/personal-access-tokens/new?name=Daily+Progress+Pages&amp;target_name=pyang6688&amp;contents=write" target="_blank" rel="noopener noreferrer">Create a fine-grained token ↗</a> for this repository with <strong>Contents: Read and write</strong>.</p>
 <label for="token" class="tokens">Repository token</label><input id="token" type="password" autocomplete="off" spellcheck="false"><label class="check"><input id="remember" type="checkbox" checked> Remember this device</label><div class="stack"><button id="connect" class="primary">Connect</button><button id="disconnect" hidden>Disconnect and forget device</button></div><p id="deviceStatus" role="status"></p></details>
@@ -34,7 +34,7 @@
 const el = id => document.getElementById(id);
 const repository = 'https://api.github.com/repos/pyang6688/daily-progress';
 const draftKey = d => 'pages-daily-progress-v1:' + d;
-const initial = d => '# '+d+'\n\n## Daily goals\n- [ ] \n\n## What I learned\n\n\n## Research notes\n\n\n## Reflection & tomorrow\n';
+const initial = d => '# '+d+'\n\n## Daily goals\n\n\n## What I learned\n\n\n## Research notes\n\n\n## Reflection & tomorrow\n';
 const today = new Date();
 el('date').value = [today.getFullYear(),String(today.getMonth()+1).padStart(2,'0'),String(today.getDate()).padStart(2,'0')].join('-');
 let token='', session=0, timer, saving=false;
@@ -94,14 +94,14 @@ async function sync(d){
     notice(d,'Syncing with GitHub…');
     const r=await remote(d);if(id!==session)return;
     if(!reconcile(d,r))return;
-    if(!s.dirty){notice(d,r.sha?'Up to date with GitHub.':'Connected. Changes save automatically.');return}
+    if(!s.dirty){if(r.sha)cacheTasks(d+'.md',r.sha,s.text);drawBacklog();notice(d,r.sha?'Up to date with GitHub.':'Connected. Changes save automatically.');return}
     const sent=s.text;
     const res=await api(pathFor(d),{method:'PUT',body:JSON.stringify({message:'Update daily progress for '+d,branch:'main',content:encode(sent),...(r.sha?{sha:r.sha}:{})})});
     if(id!==session)return;
     if(!res.ok){if(res.status===409||res.status===422){const latest=await remote(d);if(id!==session||!reconcile(d,latest))return}throw apiError(res)}
     const result=await res.json();if(id!==session)return;
-    s.base=sent;s.sha=result.content.sha;s.dirty=s.text!==sent;persist(d);repeat=s.dirty;
-    notice(d,'Saved to GitHub · '+new Date().toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}));if(!r.sha)listHistory();
+    s.base=sent;s.sha=result.content.sha;s.dirty=s.text!==sent;persist(d);repeat=s.dirty;cacheTasks(d+'.md',s.sha,sent);
+    notice(d,'Saved to GitHub · '+new Date().toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}));if(!r.sha)listHistory();drawBacklog();
   }catch(e){if(id===session)notice(d,'Changes haven’t synced yet.',e.message)}
   finally{
     saving=false;
@@ -113,15 +113,14 @@ async function sync(d){
 function schedule(d){clearTimeout(timer);if(token)timer=setTimeout(()=>sync(d),1800)}
 function openDay(d){
   if(!/^\d{4}-\d{2}-\d{2}$/.test(d))return;
-  el('date').value=d;paintDate(d);show(d);const s=state(d);
+  el('date').value=d;paintDate(d);show(d);drawBacklog();const s=state(d);
   notice(d,s.dirty?'Local draft · awaiting sync.':token?'Loading entry…':'Draft on this device. Connect GitHub to sync.');
   if(token)sync(d);
 }
 async function listHistory(){
-  const id=session;
+  const id=session,scan=++scanNumber;
   try{
-    const r=await api('/contents/entries?ref=main');if(!r.ok||id!==session)return;
-    const files=await r.json();if(id!==session||!Array.isArray(files))return;
+    const files=await entryFiles();if(id!==session||scan!==scanNumber)return;
     const ul=el('history');ul.replaceChildren();
     for(const f of files.filter(x=>/^\d{4}-\d{2}-\d{2}(?:-\d+)?\.md$/.test(x.name)).sort((a,b)=>b.name.localeCompare(a.name))){
       const li=document.createElement('li'), a=document.createElement('a'),d=f.name.slice(0,10);a.textContent=f.name;
@@ -129,7 +128,8 @@ async function listHistory(){
       else {a.href='https://github.com/pyang6688/daily-progress/blob/main/entries/'+f.name;a.target='_blank';a.rel='noopener noreferrer'}
       li.append(a);ul.append(li);
     }
-  }catch{}
+    await loadArchive(files,id,scan);
+  }catch(error){if(id===session && scan===scanNumber){historyMessage='Could not load all repository tasks. '+error.message;drawBacklog()}}
 }
 let selected=current();
 function switchDay(d){
@@ -193,7 +193,9 @@ async function connect(candidate,restoring=false){
       }catch{el('deviceStatus').textContent='Device settings could not be saved. You are connected for this session.'}
     }else el('deviceStatus').textContent='Reconnected on this device.';
     if(id!==session)return;
-    token=candidate;el('auth').open=false;el('disconnect').hidden=false;listHistory();sync(current());
+    token=candidate;el('auth').open=false;el('disconnect').hidden=false;
+    try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k?.startsWith(draftKey(''))&&/^\d{4}-\d{2}-\d{2}$/.test(k.slice(draftKey('').length))&&stored(k)?.dirty)pendingDays.add(k.slice(draftKey('').length))}}catch{}
+    pendingDays.delete(current());listHistory();sync(current());
   }catch(e){
     if(id!==session)return;
     if(restoring && invalid)await deviceRecord('forget').catch(()=>{});
@@ -202,7 +204,7 @@ async function connect(candidate,restoring=false){
 }
 el('connect').onclick=()=>{const candidate=el('token').value.trim();el('token').value='';connect(candidate)};
 el('disconnect').onclick=async()=>{
-  token='';session++;clearTimeout(timer);pendingDays.clear();el('history').replaceChildren();
+  token='';session++;clearTimeout(timer);pendingDays.clear();el('history').replaceChildren();archive.clear();historyMessage='';drawBacklog();
   try{
     await deviceRecord('forget');el('disconnect').hidden=true;el('deviceStatus').textContent='Saved token removed from this device.';notice(current(),'Disconnected from GitHub.');
   }catch{el('deviceStatus').textContent='Disconnected. Clear this site’s browser data to remove the saved token.'}
@@ -224,7 +226,8 @@ const fieldIds=['goals','learned','research','tomorrow'];
 const expectedHeadings=[['Daily goals','\u4eca\u65e5\u76ee\u6807'],['What I learned','\u4eca\u5929\u5b66\u5230\u4e86\u4ec0\u4e48'],['Research notes','\u7814\u7a76\u8fdb\u5c55\u4e0e\u60f3\u6cd5'],['Reflection & tomorrow','\u590d\u76d8\u4e0e\u660e\u65e5\u8ba1\u5212']];
 let preferredMode='journal', calendarView, fieldLayout, lastRendered;
 function sections(source){
-  const heads=Array.from(source.matchAll(/^## ([^\r\n]+)\r?\n/gm)).filter(m=>expectedHeadings.some(names=>names.includes(m[1])));
+  source=source.slice(0,blocksStart(source));
+  const heads=Array.from(source.matchAll(/^## ([^\r\n]+)\r?\n/gm)).filter(m=>!insideFence(source,m.index)&&expectedHeadings.some(names=>names.includes(m[1])));
   if(heads.length!==4 || !heads.every((h,i)=>expectedHeadings[i].includes(h[1])))return null;
   if(!/^# \d{4}-\d{2}-\d{2}\s*$/.test(source.slice(0,heads[0].index)))return null;
   return heads.map((h,i)=>{
@@ -244,7 +247,7 @@ function renderEditor(){
   el('journalMode').disabled=!parts;
   el('journalMode').setAttribute('aria-pressed',String(journal));
   el('rawMode').setAttribute('aria-pressed',String(!journal));
-  if(journal) parts.forEach((part,i)=>{const field=el(fieldIds[i]);if(field.value!==part.text)field.value=part.text});
+  if(journal){parts.forEach((part,i)=>{const field=el(fieldIds[i]);if(field.value!==part.text)field.value=part.text});drawGoals();drawBlocks()}
 }
 for(const id of fieldIds){
   el(id).oninput=()=>{
@@ -279,15 +282,204 @@ function drawCalendar(){
 }
 function paintDate(d){
   const date=new Date(d+'T12:00:00');
-  el('weekday').textContent=formatDate(date,{weekday:'long'});
-  el('dayTitle').textContent=formatDate(date,{month:'long',day:'numeric',year:'numeric'});
   calendarView=new Date(date.getFullYear(),date.getMonth(),1,12);drawCalendar();
 }
-function stepDay(n){const date=new Date(current()+'T12:00:00');date.setDate(date.getDate()+n);switchDay(dateId(date))}
-el('previousDay').onclick=()=>stepDay(-1);el('nextDay').onclick=()=>stepDay(1);
 el('todayButton').onclick=()=>switchDay(dateId(new Date()));
 el('previousMonth').onclick=()=>{calendarView.setMonth(calendarView.getMonth()-1);drawCalendar()};
 el('nextMonth').onclick=()=>{calendarView.setMonth(calendarView.getMonth()+1);drawCalendar()};
+
+const archive=new Map(), busyFiles=new Set();
+let scanNumber=0,historyMessage='';
+function element(tag,text){const node=document.createElement(tag);if(text!==undefined)node.textContent=text;return node}
+function action(label,fn){const b=element('button',label);b.type='button';b.onclick=fn;return b}
+function intervals(source){
+  const ranges=[];let active=null;
+  for(const hit of source.matchAll(/^([^\n]*)/gm)){
+    const line=hit[1].replace(/\r$/,'');
+    if(active){
+      const close=active.math?line.trim()==='$$':new RegExp('^ {0,3}'+active.char+'{'+active.length+',}\\s*$').test(line);
+      if(close){active.end=hit.index+hit[0].length;ranges.push(active);active=null}
+    }else{
+      const open=/^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line);
+      if(open||line.trim()==='$$')active={start:hit.index,char:open?.[1][0],length:open?.[1].length,math:!open};
+    }
+  }
+  if(active)ranges.push({...active,end:source.length});
+  return ranges;
+}
+function insideFence(source,index){return intervals(source).some(r=>index>=r.start&&index<r.end)}
+function blocksStart(source){
+  const match=Array.from(source.matchAll(/^## Blocks[ \t]*\r?$/gm)).find(m=>!insideFence(source,m.index));
+  return match?match.index:source.length;
+}
+function scanTasks(source){
+  const ranges=intervals(source),tasks=[];
+  for(const m of source.matchAll(/^([ \t]*(?:[-+*]|\d+[.)])[ \t]+\[)([ xX])\]([ \t]*)([^\r\n]*)/gm)){
+    if(ranges.some(r=>m.index>=r.start&&m.index<r.end))continue;
+    tasks.push({at:m.index+m[1].length,start:m.index,end:m.index+m[0].length,name:m[4],done:m[2]!==' ',nameAt:m.index+m[0].length-m[4].length});
+  }
+  return tasks;
+}
+function drawGoals(){
+  const src=el('goals').value,rows=scanTasks(src),root=el('tasks');root.replaceChildren();
+  let residue=src;
+  for(const task of [...rows].reverse())residue=residue.slice(0,task.start)+residue.slice(task.end);
+  el('goalNotes').textContent=residue.trim();el('editGoalText').hidden=!residue.trim();
+  rows.forEach((task,i)=>{
+    const row=element('div');row.className='task-item';
+    const check=element('input');check.type='checkbox';check.checked=task.done;check.setAttribute('aria-label','Complete '+(task.name||'task'));
+    const name=element('input');name.type='text';name.value=task.name;name.placeholder='Task description';name.setAttribute('aria-label','Task '+(i+1));
+    function update(change){const field=el('goals'),t=scanTasks(field.value)[i];if(!t)return;field.value=change(field.value,t);field.oninput()}
+    check.onchange=()=>update((s,t)=>s.slice(0,t.at)+(check.checked?'x':' ')+s.slice(t.at+1));
+    name.oninput=()=>{update((s,t)=>s.slice(0,t.nameAt)+name.value+s.slice(t.end));check.setAttribute('aria-label','Complete '+(name.value||'task'))};
+    row.append(check,name);root.append(row);
+  });
+}
+el('editGoalText').onclick=()=>{el('rawMode').click();el('entry').focus()};
+el('addTask').onclick=()=>{
+  const field=el('goals');
+  field.value+=(field.value&&!field.value.endsWith('\n')?'\n':'')+'- [ ] ';field.oninput();
+  drawGoals();el('tasks').querySelector('.task-item:last-child input[type=text]')?.focus();
+};
+function readBlocks(source){
+  const offset=blocksStart(source);
+  if(offset===source.length)return [];
+  const tail=source.slice(offset),blocks=[];
+  for(const range of intervals(tail)){
+    const raw=tail.slice(range.start,range.end);
+    const m=/^(`{3,}|~{3,})([^\r\n]*)\r?\n([\s\S]*)\r?\n(?:`{3,}|~{3,})\s*$/.exec(raw);
+    if(m)blocks.push({start:offset+range.start,end:offset+range.end,lang:m[2].trim(),body:m[3].replace(/\r$/,'')});
+  }
+  return blocks;
+}
+function fenced(lang,body){
+  const ticks=Array.from(body.matchAll(/`+/g),m=>m[0].length);
+  const fence='`'.repeat(ticks.reduce((largest,n)=>Math.max(largest,n+1),3));
+  return fence+lang+'\n'+body+'\n'+fence;
+}
+function saveBlockSource(source){
+  const raw=el('entry');raw.value=lastRendered=source;
+  fieldLayout={source,parts:sections(source)};raw.oninput();
+}
+function previewMath(out,expr){
+  out.replaceChildren();
+  if(!expr.trim())return;
+  if(!window.katex){out.textContent='LaTeX preview unavailable.';return}
+  try{window.katex.render(expr,out,{output:'mathml',displayMode:true,trust:false,throwOnError:true})}
+  catch{out.textContent='Check the LaTeX syntax.'}
+}
+function drawBlocks(){
+  const root=el('blocks');root.replaceChildren();
+  readBlocks(el('entry').value).forEach((block,i)=>{
+    const math=block.lang==='math',card=element('div'),head=element('div'),area=element('textarea'),preview=element('div');
+    card.className='block';head.className='block-head';preview.className='formula';
+    head.append(element('strong',math?'Equation':'Code'));
+    const language=element('input');language.setAttribute('aria-label','Code language');language.placeholder='Language';language.value=block.lang;
+    if(!math)head.append(language);
+    function replace(value){const src=el('entry').value,b=readBlocks(src)[i];if(!b)return;saveBlockSource(src.slice(0,b.start)+value+src.slice(b.end))}
+    head.append(action('Remove',()=>{if(!confirm('Remove this block?'))return;replace('');drawBlocks()}));
+    area.value=block.body;area.setAttribute('aria-label',math?'LaTeX equation':'Code snippet');area.spellcheck=false;area.placeholder=math?'e.g. E = mc^2':'Write or paste code';
+    const update=()=>{let lang=math?'math':language.value.replace(/[^a-zA-Z0-9_+#.-]/g,'');if(!math&&lang==='math')lang='text';replace(fenced(lang,area.value));if(math)previewMath(preview,area.value)};
+    language.oninput=area.oninput=update;card.append(head,area);
+    if(math){card.append(preview);previewMath(preview,area.value)}
+    root.append(card);
+  });
+}
+function addBlock(kind){
+  const src=el('entry').value,prefix=blocksStart(src)===src.length?'\n\n## Blocks':'';
+  saveBlockSource(src+prefix+'\n\n'+fenced(kind,'')+'\n');drawBlocks();el('blocks').querySelector('.block:last-child textarea')?.focus();
+}
+el('addEquation').onclick=()=>addBlock('math');el('addCode').onclick=()=>addBlock('');
+window.addEventListener('load',()=>{if(!el('fields').hidden)drawBlocks()});
+async function entryFiles(){
+  async function tree(ref){const r=await api('/git/trees/'+ref);if(!r.ok)throw apiError(r);const t=await r.json();if(t.truncated)throw Error('GitHub returned an incomplete file list.');return t.tree}
+  const folder=(await tree('main')).find(f=>f.path==='entries'&&f.type==='tree');
+  return folder?(await tree(folder.sha)).filter(f=>f.type==='blob').map(f=>({name:f.path,sha:f.sha})):[];
+}
+const filenamePattern=/^(\d{4}-\d{2}-\d{2})(?:-\d+)?\.md$/;
+const archiveKey=name=>'daily-task-index-v1:'+name;
+function stored(key){try{return JSON.parse(localStorage.getItem(key))}catch{return null}}
+async function loadArchive(files,id,scan){
+  const relevant=files.filter(f=>filenamePattern.test(f.name)),names=new Set(relevant.map(f=>f.name));
+  for(const name of archive.keys())if(!names.has(name))archive.delete(name);
+  let offset=0,failed=0;
+  historyMessage='Loading past tasks…';drawBacklog();
+  async function worker(){
+    while(offset<relevant.length && id===session && scan===scanNumber){
+      const f=relevant[offset++],cached=stored(archiveKey(f.name)),startingRecord=archive.get(f.name);
+      if(archive.get(f.name)?.sha===f.sha)continue;
+      if(cached?.sha===f.sha&&Array.isArray(cached.tasks)){archive.set(f.name,cached);continue}
+      try{
+        const r=await api('/git/blobs/'+f.sha);if(!r.ok)throw apiError(r);
+        const blob=await r.json(),text=new TextDecoder().decode(Uint8Array.from(atob(blob.content),c=>c.charCodeAt(0)));
+        if(id!==session||scan!==scanNumber)return;
+        if(archive.get(f.name)===startingRecord)cacheTasks(f.name,f.sha,text);
+      }catch{failed++}
+    }
+  }
+  await Promise.all([worker(),worker(),worker()]);if(id!==session||scan!==scanNumber)return;
+  historyMessage=failed?'Some entries could not load. Use Refresh to retry.':'';drawBacklog();
+}
+function cacheTasks(name,sha,text){
+  const record={sha,tasks:scanTasks(text).filter(t=>!t.done&&t.name.trim())};
+  archive.set(name,record);try{localStorage.setItem(archiveKey(name),JSON.stringify(record))}catch{}
+}
+function sourcesBefore(d){
+  const items=new Map();for(const [name,record] of archive)if(name.slice(0,10)<d)items.set(name,record);
+  try{
+    for(let i=0;i<localStorage.length;i++){
+      const key=localStorage.key(i);
+      if(!key?.startsWith(draftKey('')))continue;
+      const date=key.slice(draftKey('').length);if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||date>=d)continue;
+      const s=days.get(date)||stored(key),name=date+'.md';
+      if(s&&typeof s.text==='string'&&(s.dirty||!items.has(name)))items.set(name,{tasks:scanTasks(s.text),local:true});
+    }
+  }catch{}
+  return items;
+}
+function drawBacklog(){
+  const root=el('backlog');root.replaceChildren();let count=0;
+  for(const [name,record] of [...sourcesBefore(current())].sort((a,b)=>a[0].localeCompare(b[0]))){
+    for(const t of record.tasks){
+      if(t.done||!t.name.trim())continue;
+      const row=element('label'),check=element('input'),caption=element('span',t.name),date=element('small',name.slice(0,10));
+      row.className='task-item';date.className='origin';check.type='checkbox';check.disabled=busyFiles.has(name);
+      check.onchange=()=>completePast(name,t,record);row.append(check,caption,date);root.append(row);count++;
+    }
+  }
+  el('backlogState').textContent=historyMessage||(!token?(count?'Showing drafts on this device.':'Connect GitHub to include tasks from all past entries.'):(count?'':'No unfinished tasks before this date.'));
+}
+function checkedText(src,t){
+  const actual=scanTasks(src).find(x=>x.at===t.at&&x.name===t.name);
+  if(!actual)throw Error('The task moved or changed. Refresh the list and try again.');
+  return src.slice(0,t.at)+'x'+src.slice(t.at+1);
+}
+async function completePast(name,t,record){
+  if(busyFiles.has(name))return;
+  busyFiles.add(name);const date=name.slice(0,10),id=session;drawBacklog();
+  try{
+    if(record.local){
+      const s=state(date);s.text=checkedText(s.text,t);s.dirty=true;
+      if(!persist(date))throw Error('The browser could not save the change.');
+      if(token)await sync(date);
+      el('taskUpdate').textContent=s.dirty?'Completion saved on this device; repository sync is pending.':'Completed in the '+date+' entry.';
+      if(!s.dirty&&s.sha)cacheTasks(name,s.sha,s.text);
+    }else{
+      if(!token)throw Error('Connect GitHub to update this task.');
+      const path='/contents/entries/'+name,r=await api(path+'?ref=main');if(!r.ok)throw apiError(r);
+      const f=await r.json();if(id!==session)return;
+      if(f.sha!==record.sha)throw Error('This entry changed. Refresh and check it again.');
+      const src=new TextDecoder().decode(Uint8Array.from(atob(f.content),c=>c.charCodeAt(0))),updated=checkedText(src,t);
+      const w=await api(path,{method:'PUT',body:JSON.stringify({branch:'main',sha:f.sha,message:'Complete task from '+date,content:encode(updated)})});
+      if(!w.ok)throw apiError(w);const result=await w.json();if(id!==session)return;
+      cacheTasks(name,result.content.sha,updated);
+      if(name===date+'.md'){const s=state(date);if(!s.dirty){s.base=s.text=updated;s.sha=result.content.sha;persist(date);show(date)}}
+      el('taskUpdate').textContent='Completed in the '+date+' entry.';
+    }
+  }catch(e){el('taskUpdate').textContent=e.message}
+  finally{busyFiles.delete(name);drawBacklog()}
+}
+el('refreshTasks').onclick=()=>{if(token)listHistory();else{drawBacklog();el('auth').open=true}};
 
 openDay(selected);
 restore();
