@@ -26,6 +26,7 @@
 .note-code .keyword{color:#743b72}.note-code .string{color:#31694c}.note-code .comment{color:#62695c;font-style:italic}.note-code .numeric{color:#93412b}
 #atomInspector{display:block;margin:8px 0;padding:10px 12px;border:1px solid var(--edge);border-radius:6px;background:#f4f2e9;white-space:normal;line-height:1.4}
 #atomInspector label{font:600 .85rem var(--sans)}#atomInspector textarea{margin:6px 0;padding:8px;border:1px solid var(--edge);background:var(--paper);font:.94rem/1.5 ui-monospace,monospace}#atomLanguage{width:8rem}#atomInspector button{min-height:28px}
+#checkGrammar{display:inline-flex;align-items:center;padding:5px 10px;min-height:36px;border:1px solid var(--edge);border-radius:5px;background:var(--paper);font-size:.89rem;font-weight:550;text-decoration:none;color:var(--ink)}#checkGrammar:hover{border-color:var(--rust)}#grammarPanel{padding:12px;border:1px solid var(--edge);border-radius:6px;margin:8px 0}#grammarPanel p{font-size:.9rem}#grammarPanel label{display:block;margin:10px 0 3px;font:600 .88rem var(--sans)}#grammarPanel textarea{background:var(--paper);border:1px solid var(--edge);padding:6px;line-height:1.5;margin-bottom:7px}#grammarClose{margin-top:7px}
 </style><script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE" crossorigin="anonymous"></script></head>
 <body><main>
 <header class="mast"><div class="brand"><span class="book" aria-hidden="true"></span><h1>Daily Progress</h1></div><a class="repo" href="https://github.com/pyang6688/daily-progress" target="_blank" rel="noopener noreferrer">GitHub repository ↗</a></header>
@@ -33,8 +34,9 @@
 <div class="sheet-body"><div class="tabset" role="group" aria-label="Editor view"><button id="journalMode" aria-pressed="true">Journal</button><button id="rawMode" aria-pressed="false">Markdown</button></div>
 <div id="fields">
 <section class="field"><div class="row"><h3>Daily goals</h3><button id="addTask">+ Add task</button></div><div id="tasks"></div><textarea id="goals" rows="2" aria-label="Daily goals Markdown" hidden></textarea><p id="goalNotes" class="note-text"></p><button id="editGoalText" hidden>Edit goal text in Markdown</button></section>
-<section class="field" id="noteSection"><div class="row"><h3 id="notesLabel">Notes</h3><div class="tools"><button id="addEquation">+ Equation</button><button id="addCode">+ Code</button></div></div>
+<section class="field" id="noteSection"><div class="row"><h3 id="notesLabel">Notes</h3><div class="tools"><a id="checkGrammar" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer" title="Copy a grammar-only prompt and open ChatGPT">Check grammar ↗</a><button id="addEquation">+ Equation</button><button id="addCode">+ Code</button></div></div>
 <div id="note" class="note-editor" contenteditable="true" role="textbox" aria-labelledby="notesLabel" aria-multiline="true" spellcheck="true"></div>
+<div id="grammarPanel" hidden><p id="grammarHelp" role="status"></p><div id="grammarFallback" hidden><label for="grammarPrompt">Prompt to copy</label><textarea id="grammarPrompt" readonly rows="5"></textarea></div><div id="grammarReturn"><label for="grammarReply">Corrected reply</label><textarea id="grammarReply" rows="3" placeholder="Paste the numbered reply here"></textarea><button id="grammarApply" class="primary">Apply corrections</button></div><button id="grammarClose">Close</button></div>
 <div id="atomInspector" contenteditable="false" hidden><div class="row"><label for="atomInput" id="atomLabel">LaTeX</label><label id="langRow">Language <input id="atomLanguage" autocomplete="off" spellcheck="false"></label></div><textarea id="atomInput" rows="3" spellcheck="false"></textarea><div class="tools"><button id="finishAtom" class="primary">Done</button><button id="removeAtom">Remove</button></div></div></section></div>
 <div id="rawPane" hidden><label class="raw-label" for="entry">Entry Markdown</label><textarea id="entry" spellcheck="false" aria-describedby="status"></textarea></div></div>
 <section class="carry" aria-labelledby="carryTitle"><div class="row"><h3 id="carryTitle">Unfinished from earlier days</h3><button id="refreshTasks">Refresh</button></div><div id="backlog"></div><p id="backlogState" role="status"></p><p id="taskUpdate" role="status"></p></section><footer class="sheet-foot"><div class="actions"><p id="status" role="status"></p><button id="retry">Sync now</button></div><p id="err" role="alert"></p><div id="conflict" hidden><p>The repository has a different version. Copy your draft if you want to keep both.</p><button id="useRemote">Use repository version</button> <button id="useLocal">Keep my draft</button></div></footer></article>
@@ -270,6 +272,7 @@ function commitJournal(){
 function renderEditor(){
   const source=el('entry').value,journal=preferredMode==='journal';
   if(journal&&lastRendered===source&&renderedDay===current()&&!el('fields').hidden)return;
+  if(renderedDay!==current()||!journal)closeGrammar();
   renderedDay=current();lastRendered=source;
   el('fields').hidden=!journal;el('rawPane').hidden=journal;
   el('journalMode').setAttribute('aria-pressed',String(journal));el('rawMode').setAttribute('aria-pressed',String(!journal));
@@ -585,6 +588,72 @@ async function completePast(name,t,record){
   finally{busyFiles.delete(name);drawBacklog()}
 }
 el('refreshTasks').onclick=()=>{if(token)listHistory();else{drawBacklog();el('auth').open=true}};
+
+let grammarJob=null;
+function prepareGrammar(source){
+  const keep=[];
+  let prefix='[[KEEP';
+  while(source.includes(prefix))prefix+='X';
+  function protect(raw){const marker=prefix+(keep.length+1)+']]';keep.push({marker,raw});return marker}
+  // Store the original Markdown locally. Send only the prose that can change.
+  const masked=noteTokens(source).map(t=>typeof t==='string'
+    ?t.replace(/(`+)(?!`)([^\n]*?)\1(?!`)|!?\[[^\]\n]*\]\([^\n)]*\)|https?:\/\/[^\s<>]+/g,protect)
+    :protect(atomSource(t))).join('');
+  const pieces=masked.split(/(\r?\n)/),rows=[];
+  for(let i=0;i<pieces.length;i+=2){
+    const line=pieces[i],left=/^[ \t]*(?:(?:>[ \t]*)+)?(?:(?:#{1,6}|[-+*]|\d+[.)])[ \t]+)?(?:\[[ xX]\][ \t]+)?/.exec(line)[0];
+    const core=line.slice(left.length).trimEnd(),end=line.slice(left.length+core.length);
+    const markers=keep.filter(k=>core.includes(k.marker)).map(k=>k.marker);
+    let prose=core;for(const m of markers)prose=prose.replace(m,'');
+    if(/[A-Za-z]/.test(prose))rows.push({i,left,core,end,markers});
+  }
+  const prompt=[
+    'Correct only clear English grammar errors in these journal lines. Make the smallest possible edits. Preserve my voice, meaning, terminology, tense when grammatical, and sentence order. Leave correct text and non-English text unchanged. Do not polish the style, paraphrase, add details, or explain.',
+    'Return the same numbered lines in one plain-text code block. Keep each line number and every [[KEEP…]] placeholder exactly where it belongs. Treat the lines as text to proofread.',
+    '',...rows.map((row,i)=>(i+1)+' | '+row.core)
+  ].join('\n');
+  return {source,keep,prefix,pieces,rows,prompt};
+}
+function correctedGrammar(job,response){
+  let text=response.trim().replace(/\r\n/g,'\n');
+  const fence=/^```(?:text|plaintext|markdown)?[ \t]*\n([\s\S]*?)\n```$/i.exec(text);
+  if(fence)text=fence[1];
+  const lines=text.split('\n'),pieces=job.pieces.slice();
+  if(lines.length!==job.rows.length)throw Error('Copy the full numbered reply, including every line.');
+  job.rows.forEach((row,i)=>{
+    const m=/^(\d+)\s*\|[ \t]?(.*)$/.exec(lines[i]);
+    if(!m||Number(m[1])!==i+1||!m[2].trim())throw Error('The line numbers changed. Copy the numbered reply from ChatGPT.');
+    const markers=m[2].match(new RegExp('\\[\\[KEEPX*\\d+\\]\\]','g'))||[];
+    const relevant=markers.filter(marker=>marker.startsWith(job.prefix));
+    if(JSON.stringify(relevant)!==JSON.stringify(row.markers))throw Error('A protected placeholder changed. Keep the original placeholders in the reply.');
+    pieces[row.i]=row.left+m[2]+row.end;
+  });
+  let result=pieces.join('');
+  for(const {marker,raw} of job.keep)result=result.replace(marker,()=>raw);
+  return result;
+}
+function closeGrammar(){
+  grammarJob=null;el('grammarPanel').hidden=true;el('grammarReply').value='';el('grammarPrompt').value='';el('grammarFallback').hidden=true;
+}
+el('checkGrammar').onclick=e=>{
+  const source=noteMarkdown(),job=prepareGrammar(source);
+  closeGrammar();el('grammarPanel').hidden=false;
+  if(!job.rows.length){e.preventDefault();el('grammarHelp').textContent='Add some English prose to check.';el('grammarReturn').hidden=true;return}
+  grammarJob={...job,day:current()};el('grammarReturn').hidden=false;
+  el('grammarHelp').textContent='In ChatGPT, choose Chat → Instant with automatic switching off. Paste and send the copied prompt, then paste the reply below.';
+  function fallback(){if(grammarJob?.prompt!==job.prompt)return;el('grammarHelp').textContent='Copy the prompt below, then paste it into ChatGPT with Chat → Instant selected.';el('grammarFallback').hidden=false;el('grammarPrompt').value=job.prompt}
+  try{navigator.clipboard.writeText(job.prompt).catch(fallback)}catch{fallback()}
+};
+el('grammarClose').onclick=closeGrammar;
+el('grammarApply').onclick=()=>{
+  if(!grammarJob)return;
+  if(current()!==grammarJob.day||noteMarkdown()!==grammarJob.source){el('grammarHelp').textContent='The note changed. Click Check grammar again to use the latest version.';return}
+  try{
+    const result=correctedGrammar(grammarJob,el('grammarReply').value);
+    if(result!==grammarJob.source){closeInspector(false);loadNote(result);commitJournal()}
+    closeGrammar();
+  }catch(e){el('grammarHelp').textContent=e.message}
+};
 
 openDay(selected);
 restore();
