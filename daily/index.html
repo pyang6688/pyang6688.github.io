@@ -8,7 +8,7 @@
 <title>Daily Progress · Journal</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossorigin="anonymous">
 <style>
-:root{color-scheme:light;--ink:#242a26;--muted:#60675e;--rust:#964029;--rust-soft:#f4e6dc;--edge:#d9d7cb;--paper:#fffdf7;--serif:"Times New Roman",Times,serif;--sans:Verdana,Helvetica,Arial,sans-serif}
+:root{color-scheme:light;--ink:#242a26;--muted:#60675e;--rust:#964029;--rust-soft:#f4e6dc;--edge:#d9d7cb;--paper:#fffdf7;--serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Songti SC","Noto Serif CJK SC",serif;--sans:system-ui,-apple-system,"Segoe UI","PingFang SC",sans-serif;--mono:ui-monospace,"SFMono-Regular",Consolas,monospace}
 *{box-sizing:border-box}body{margin:0;background:#f3f2eb;color:var(--ink);font:16px/1.55 var(--sans)}main{width:min(1192px,100%);padding:0 clamp(16px,4.5vw,64px) 64px;margin:auto}a{color:var(--rust);text-underline-offset:3px}a:hover{text-decoration:underline}h1,h2,h3,p{margin:0}h1,h2{font-family:var(--serif);font-weight:500;line-height:1.12}h1{font-size:clamp(25px,3.1vw,37px);letter-spacing:-.055em}.mast{min-height:85px;display:flex;align-items:center;justify-content:space-between;border-bottom:2px solid var(--ink);gap:16px}.brand,.repo,.row,.actions,.date-nav,.tabset,.month-nav,.check{display:flex;align-items:center;gap:10px}.book{width:25px;height:30px;background:var(--rust);border-radius:2px 5px 5px 2px;display:inline-block;position:relative;box-shadow:inset -3px -3px 0 #d2a88e}.book:before{content:"";position:absolute;left:5px;top:0;bottom:0;border-left:1px solid #edc3a4}.book:after{content:"";position:absolute;left:10px;right:6px;top:9px;border-top:2px solid #f5dac0}.repo{font-size:.88rem;color:var(--muted);text-decoration:none;font-weight:600}
 .layout{display:grid;grid-template-columns:minmax(0,1fr) 278px;align-items:start;gap:clamp(20px,3vw,40px);margin-top:32px}.sheet{min-width:0;background:var(--paper);border:1px solid var(--edge);box-shadow:0 2px 3px #453c2810,0 10px 25px #453c2806}.sheet-head,.sheet-body,.sheet-foot{padding:clamp(18px,3vw,36px)}.sheet-head{border-bottom:1px solid var(--edge);padding-bottom:22px;position:relative}.sheet-head:before{content:"";position:absolute;left:-1px;top:-1px;width:64px;height:3px;background:var(--rust)}.weekday{color:var(--rust);font-size:.8rem;letter-spacing:.09em;font-weight:700;text-transform:uppercase;margin-bottom:7px}.sheet h2{font-size:clamp(36px,5vw,64px);letter-spacing:-.06em}.row{justify-content:space-between;flex-wrap:wrap}.sheet-body{padding-top:20px;padding-bottom:22px}.tabset{display:inline-flex;gap:2px;padding:3px;background:#eeede4;border-radius:7px}.tabset button{min-height:33px;padding:4px 12px;border:0;background:transparent;font-size:.84rem}.tabset button[aria-pressed=true]{background:var(--paper);box-shadow:0 1px 4px #232c2020}.field{margin-top:22px}.field label,.raw-label{font:600 1.08rem var(--serif);display:block;margin-bottom:4px}textarea{width:100%;resize:vertical;min-height:63px;background:repeating-linear-gradient(transparent 0 27px,#e7e5da 27px 28px);border:0;border-radius:0;padding:0 3px;line-height:28px;font:inherit;line-height:28px;color:var(--ink);display:block}.field textarea::placeholder{color:#75796d}.raw-label{margin-top:20px}#entry{min-height:368px;font:.95rem/28px "SFMono-Regular",Consolas,monospace}.sheet-foot{padding-top:15px;padding-bottom:15px;border-top:1px solid var(--edge);background:#faf9f2}.actions{justify-content:space-between}.sheet-foot p,.side p{font-size:.89rem;color:var(--muted)}#err{color:#a03723}#err:not(:empty),#conflict:not([hidden]){margin-top:10px}.side{min-width:0}.side section,.side details{padding:18px 0;border-bottom:1px solid var(--edge)}.side section:first-child{padding-top:0}.side h3,.side summary{font-weight:650;font-size:1rem}.month-nav{justify-content:space-between;margin:10px 0}.month-nav strong{font:500 1.25rem var(--serif)}.date-nav{gap:3px}.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center;gap:2px}.cal span,.cal button{font-size:.86rem}.cal span{color:var(--muted);padding:4px 0}.cal button{min-height:33px;border:0;padding:0;background:transparent;font-variant-numeric:tabular-nums}.cal button[aria-current=date]{outline:1px solid #aa9a85;outline-offset:-3px}.cal button[aria-pressed=true]{background:var(--rust);color:white}.cal button:hover{box-shadow:inset 0 0 0 1px var(--rust)}.datejump{display:flex;gap:8px;margin-top:12px;align-items:stretch}.datejump input{min-width:0;flex:1}.side details>summary{cursor:pointer}.side details p{margin:9px 0}.side input[type=password]{width:100%;margin:4px 0 8px}.check{font-size:.88rem;gap:5px;margin:8px 0 12px}.check input{accent-color:var(--rust)}button,input{font:inherit;color:inherit;border:1px solid var(--edge);border-radius:5px;min-height:36px;padding:5px 10px;background:var(--paper)}button{cursor:pointer;font-weight:550;font-size:.89rem}button:hover{border-color:#aca68e}button.primary{background:var(--rust);color:#fff;border-color:var(--rust)}button:disabled{opacity:.55}ul{padding-left:20px;margin:8px 0 0;overflow-wrap:anywhere}.stack{display:grid;gap:7px}.stack button{justify-self:start}.sr{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}.tokens{font-size:.9rem}.date-nav button{min-width:34px}.side input[type=checkbox]{min-height:0}button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--rust);outline-offset:2px}[hidden]{display:none!important}
 @media(max-width:800px){.layout{grid-template-columns:minmax(0,1fr) 235px;gap:20px}.sheet-head,.sheet-body{padding:20px}}
@@ -29,6 +29,8 @@
 #atomInspector label{font:600 .85rem var(--sans)}#atomInspector textarea{margin:6px 0;padding:8px;border:1px solid var(--edge);background:var(--paper);font:.94rem/1.5 ui-monospace,monospace}#atomLanguage{width:8rem}#atomInspector button{min-height:28px}
 .note-passage{display:block;margin:.5em 0;padding:.65em .9em;border-left:2px solid var(--edge);white-space:normal;overflow-wrap:anywhere;cursor:pointer}.note-passage:focus-visible{outline:2px solid var(--rust)}.note-passage :is(h3,h4,h5){margin:.45em 0;font-family:var(--serif)}.passage-display{display:block;overflow-x:auto;text-align:center;margin:.45em 0}.passage-break{display:block;height:.65em}.passage-error{color:var(--rust);font-family:monospace}.note-passage:empty::before{content:"LaTeX passage";color:var(--muted)}
 .note-editor{font:1.075rem/1.8 var(--sans)}.note-editor .katex{font-size:1.25em}.note-editor :is(.display-math,.passage-display) .katex{font-size:1.43em}.note-editor .katex-display{margin:.45em 0}.note-passage :is(h3,h4,h5){font-weight:normal}.note-image{display:block;max-width:100%;margin:.55em 0}.note-image img{display:block;max-width:100%;height:auto}
+#formatBar{display:flex;align-items:center;flex-wrap:wrap;gap:4px;margin:12px 0 0;padding:6px 0;border-top:1px solid var(--edge);font:500 .85rem var(--sans)}#formatBar select{max-width:100%;font:inherit;color:var(--ink);background:var(--paper);border:1px solid var(--edge);border-radius:5px;padding:4px;min-height:32px}#formatBar button{min-height:32px;min-width:32px;border:1px solid transparent;background:transparent;padding:3px 7px}#formatBar button:hover,#formatBar button[aria-pressed=true]{background:var(--rust-soft);color:var(--rust)}#formatBar .glyph{font:1.12rem Georgia,serif}#formatBar button:focus-visible,#formatBar select:focus-visible{outline:2px solid var(--rust)}
+.note-editor{margin-top:0;font:1.17rem/1.75 var(--serif);font-kerning:normal}.note-editor[data-reading-font=sans]{font-family:var(--sans)}.note-editor[data-reading-font=mono]{font-family:var(--mono)}.note-editor[data-reading-size=compact]{font-size:1.05rem}.note-editor[data-reading-size=large]{font-size:1.36rem}.note-editor hr{border:0;border-top:1px solid var(--edge);margin:.7em 0}.note-editor ins{text-decoration:underline;text-underline-offset:.12em}
 #grammarPanel{margin:8px 0;font-size:.9rem}#undoGrammar{margin-left:8px}
 </style><script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE" crossorigin="anonymous"></script></head>
 <body><main>
@@ -38,6 +40,14 @@
 <div id="fields">
 <section class="field"><div class="row"><h3>Daily goals</h3><button id="addTask">+ Add task</button></div><div id="tasks"></div><textarea id="goals" rows="2" aria-label="Daily goals Markdown" hidden></textarea><p id="goalNotes" class="note-text"></p><button id="editGoalText" hidden>Edit goal text in Markdown</button></section>
 <section class="field" id="noteSection"><div class="row"><h3 id="notesLabel">Notes</h3><div class="tools"><button type="button" id="checkGrammar" title="Check common English grammar errors on this device">Check grammar</button><button type="button" id="addLatex">+ LaTeX</button><button id="addEquation">+ Equation</button><button id="addCode">+ Code</button></div></div>
+<div id="formatBar" role="group" aria-label="Note formatting">
+<select id="noteFont" aria-label="Notes font" title="Notes font on this device"><option value="serif">Serif</option><option value="sans">Sans serif</option><option value="mono">Monospace</option></select>
+<select id="noteSize" aria-label="Notes text size" title="Notes text size on this device"><option value="compact">Small</option><option value="normal" selected>Regular</option><option value="large">Large</option></select>
+<button type="button" class="glyph" data-command="bold" aria-label="Bold" aria-pressed="false" title="Bold (⌘/Ctrl+B)"><b>B</b></button>
+<button type="button" class="glyph" data-command="italic" aria-label="Italic" aria-pressed="false" title="Italic (⌘/Ctrl+I)"><i>I</i></button>
+<button type="button" class="glyph" data-command="underline" aria-label="Underline" aria-pressed="false" title="Underline (⌘/Ctrl+U)"><u>U</u></button>
+<button type="button" class="glyph" data-command="strikeThrough" aria-label="Strikethrough" aria-pressed="false" title="Strikethrough"><s>S</s></button>
+<button type="button" data-command="insertHorizontalRule" title="Insert a horizontal divider">Divider</button></div>
 <div id="note" class="note-editor" contenteditable="true" role="textbox" aria-labelledby="notesLabel" aria-multiline="true" spellcheck="true"></div>
 <div id="grammarPanel" hidden><span id="grammarHelp" role="status"></span><button type="button" id="undoGrammar" hidden>Undo</button></div>
 <div id="atomInspector" contenteditable="false" hidden><div class="row"><label for="atomInput" id="atomLabel">LaTeX</label><label id="langRow">Language <input id="atomLanguage" autocomplete="off" spellcheck="false"></label></div><textarea id="atomInput" rows="3" spellcheck="false"></textarea><div class="tools"><button id="finishAtom" class="primary">Done</button><button id="removeAtom">Remove</button></div></div></section></div>
@@ -575,7 +585,73 @@ function atom(a){
   n.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();openInspector(n)}};
   return n;
 }
-function pieces(s){return noteTokens(s).map(t=>typeof t==='string'?makeText(t):atom(t))}
+const markNames={b:'bold',strong:'bold',i:'italic',em:'italic',u:'underline',ins:'underline',s:'strikeThrough',strike:'strikeThrough',del:'strikeThrough'};
+const markTags={bold:'strong',italic:'em',underline:'ins',strikeThrough:'del'};
+const nativeTags={bold:'b',italic:'i',underline:'u',strikeThrough:'strike'};
+const originalMarks=new WeakMap();
+
+// Construct only known formatting elements. All other source stays literal text.
+function pieces(source){
+  const root=document.createDocumentFragment(), stack=[];
+  let parent=root;
+  function open(mark,marker,closing){
+    const node=element(nativeTags[mark]);
+    parent.append(node);stack.push({node,marker,closing});parent=node;
+  }
+  function close(marker){
+    const top=stack.pop();originalMarks.set(top.node,[top.marker,marker]);parent=top.node.parentNode;
+  }
+  function plain(text){if(text)parent.append(makeText(text))}
+  const names={'**':'bold','__':'bold','*':'italic','_':'italic','~~':'strikeThrough'};
+  let offset=0;
+  for(const token of noteTokens(source)){
+    const base=offset;offset+=typeof token==='string'?token.length:atomSource(token).length;
+    if(typeof token!=='string'){parent.append(atom(token));continue}
+    if(/^(?: {0,3}(?:`{3,}|~{3,})| *\$\$[ \t]*(?:\r?\n|$))/.test(token)){plain(token);continue}
+    const re=/(`+)[^\n]*?\1(?!`)|\\[^\n]|!?\[[^\]\n]*\]\([^\n]*?\)|<hr\s*\/?>|<\/?(b|strong|i|em|u|ins|s|strike|del)>|^ {0,3}(?:-{3,}|\*{3,})[ \t]*(?=\r?$)|\*\*|__|~~|\*|_/gmi;
+    let pos=0;
+    for(const hit of token.matchAll(re)){
+      const [m,,tag]=hit,at=hit.index,end=at+m.length;
+      plain(token.slice(pos,at));pos=end;
+      if(/^<hr/i.test(m)||/^ {0,3}(?:-{3,}|\*{3,})[ \t]*$/.test(m)){
+        const hr=element('hr');hr.dataset.source=m;parent.append(hr);continue;
+      }
+      if(tag){
+        if(m[1]!=='/')open(markNames[tag.toLowerCase()],m,'</'+tag.toLowerCase()+'>');
+        else if(stack.at(-1)?.closing===m.toLowerCase())close(m);
+        else plain(m);
+        continue;
+      }
+      if(!names[m]){plain(m);continue}
+      const before=source[base+at-1]||'',after=source[base+end]||'';
+      if(m.includes('_')&&/\w/.test(before)&&/\w/.test(after)){plain(m);continue}
+      if(stack.at(-1)?.closing===m&&before&&!/\s/.test(before))close(m);
+      else if(after&&!/\s/.test(after))open(names[m],m,m);
+      else plain(m);
+    }
+    plain(token.slice(pos));
+  }
+  while(stack.length){
+    const {node,marker}=stack.pop();
+    node.replaceWith(makeText(marker),...node.childNodes);
+  }
+  return Array.from(root.childNodes);
+}
+
+function nodeMarks(node){
+  if(originalMarks.has(node))return [originalMarks.get(node)];
+  const native=markNames[node.localName];
+  const marks=native?[native]:[];
+  if(node.localName==='span'){
+    const s=node.style,decoration=s.textDecorationLine||s.textDecoration;
+    if(s.fontWeight==='bold'||Number(s.fontWeight)>=600)marks.push('bold');
+    if(s.fontStyle==='italic')marks.push('italic');
+    if(decoration.includes('underline'))marks.push('underline');
+    if(decoration.includes('line-through'))marks.push('strikeThrough');
+  }
+  return marks.map(m=>['<'+markTags[m]+'>','</'+markTags[m]+'>']);
+}
+
 function loadNote(s){rememberedRange=null;note.replaceChildren(...pieces(s))}
 function noteMarkdown(){
   const chunks=[];
@@ -584,9 +660,13 @@ function noteMarkdown(){
     if(atoms.has(n)){chunks.push(atoms.get(n));return}
     if(n.nodeType===Node.TEXT_NODE){chunks.push(n.data);return}
     if(n.nodeName==='BR'){chunks.push('\n');return}
+    if(n.nodeName==='HR'){chunks.push({kind:'rule',body:'',block:true,raw:n.dataset.source||'<hr>'});return}
+    const marks=nodeMarks(n);
     const line=n.nodeName==='DIV'||n.nodeName==='P';
     if(line&&n.previousSibling)chunks.push('\n');
+    for(const [opening] of marks)chunks.push(opening);
     for(const child of n.childNodes)visit(child);
+    for(const [,closing] of marks.reverse())chunks.push(closing);
   }
   for(const n of note.childNodes)visit(n);
   let out='',afterBlock=false;
@@ -606,6 +686,41 @@ function selectionInNote(){
 function place(r){note.focus({preventScroll:true});const s=getSelection();s.removeAllRanges();s.addRange(r);rememberedRange=r.cloneRange()}
 function caretAfter(node){const r=document.createRange();r.setStartAfter(node);r.collapse(true);place(r)}
 document.addEventListener('selectionchange',()=>{const r=selectionInNote();if(r)rememberedRange=r.cloneRange()});
+const formatBar=el('formatBar'),formatButtons=Array.from(formatBar.querySelectorAll('[data-command]'));
+function showActiveMarks(){
+  const active=!!selectionInNote();
+  for(const button of formatButtons){
+    if(button.hasAttribute('aria-pressed'))button.setAttribute('aria-pressed',String(active&&document.queryCommandState(button.dataset.command)));
+  }
+}
+for(const button of formatButtons){
+  button.onmousedown=e=>e.preventDefault();
+  button.onclick=()=>{
+    const r=selectionInNote()||rememberedRange;
+    closeInspector(false);
+    if(!selectionInNote()||document.activeElement!==note){
+      if(r&&note.contains(r.commonAncestorContainer))place(r);
+      else{const end=document.createRange();end.selectNodeContents(note);end.collapse(false);place(end)}
+    }
+    const before=noteMarkdown();
+    document.execCommand('styleWithCSS',false,false);
+    document.execCommand(button.dataset.command,false,null);
+    if(noteMarkdown()!==before)commitJournal();
+    showActiveMarks();
+  };
+}
+if(document.queryCommandState)document.addEventListener('selectionchange',showActiveMarks);
+for(const [id,attr] of [['noteFont','readingFont'],['noteSize','readingSize']]){
+  const select=el(id),key='daily-progress-'+id;
+  let saved;try{saved=localStorage.getItem(key)}catch{}
+  if(Array.from(select.options).some(o=>o.value===saved))select.value=saved;
+  note.dataset[attr]=select.value;
+  select.onchange=()=>{
+    note.dataset[attr]=select.value;
+    try{localStorage.setItem(key,select.value)}catch{}
+  };
+}
+
 function closeInspector(focus){
   const target=editingAtom;editingAtom=null;
   const panel=el('atomInspector');panel.hidden=true;el('noteSection').append(panel);
@@ -656,7 +771,7 @@ el('entry').addEventListener('paste',e=>{
 note.addEventListener('drop',e=>{if(!el('atomInspector').contains(e.target))e.preventDefault()});
 function typesetAtCaret(){
   const r=selectionInNote();if(!r||!r.collapsed||r.startContainer.nodeType!==Node.TEXT_NODE)return;
-  const t=r.startContainer;if(t.parentNode!==note)return;
+  const t=r.startContainer;if(t.parentElement.closest('[contenteditable=false]'))return;
   const prefix=t.data.slice(0,r.startOffset),tokens=noteTokens(prefix);
   if(!tokens.some(n=>typeof n!=='string'))return;
   const tail=makeText(t.data.slice(r.startOffset));
