@@ -26,6 +26,7 @@
 .note-code .keyword{color:#743b72}.note-code .string{color:#31694c}.note-code .comment{color:#62695c;font-style:italic}.note-code .numeric{color:#93412b}
 #atomInspector{display:block;margin:8px 0;padding:10px 12px;border:1px solid var(--edge);border-radius:6px;background:#f4f2e9;white-space:normal;line-height:1.4}
 #atomInspector label{font:600 .85rem var(--sans)}#atomInspector textarea{margin:6px 0;padding:8px;border:1px solid var(--edge);background:var(--paper);font:.94rem/1.5 ui-monospace,monospace}#atomLanguage{width:8rem}#atomInspector button{min-height:28px}
+.note-passage{display:block;margin:.5em 0;padding:.65em .9em;border-left:2px solid var(--edge);white-space:normal;overflow-wrap:anywhere;cursor:pointer}.note-passage:focus-visible{outline:2px solid var(--rust)}.note-passage :is(h3,h4,h5){margin:.45em 0;font-family:var(--serif)}.passage-display{display:block;overflow-x:auto;text-align:center;margin:.45em 0}.passage-break{display:block;height:.65em}.passage-error{color:var(--rust);font-family:monospace}.note-passage:empty::before{content:"LaTeX passage";color:var(--muted)}
 #grammarPanel{margin:8px 0;font-size:.9rem}#undoGrammar{margin-left:8px}
 </style><script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE" crossorigin="anonymous"></script></head>
 <body><main>
@@ -34,7 +35,7 @@
 <div class="sheet-body"><div class="tabset" role="group" aria-label="Editor view"><button id="journalMode" aria-pressed="true">Journal</button><button id="rawMode" aria-pressed="false">Markdown</button></div>
 <div id="fields">
 <section class="field"><div class="row"><h3>Daily goals</h3><button id="addTask">+ Add task</button></div><div id="tasks"></div><textarea id="goals" rows="2" aria-label="Daily goals Markdown" hidden></textarea><p id="goalNotes" class="note-text"></p><button id="editGoalText" hidden>Edit goal text in Markdown</button></section>
-<section class="field" id="noteSection"><div class="row"><h3 id="notesLabel">Notes</h3><div class="tools"><button type="button" id="checkGrammar" title="Check common English grammar errors on this device">Check grammar</button><button id="addEquation">+ Equation</button><button id="addCode">+ Code</button></div></div>
+<section class="field" id="noteSection"><div class="row"><h3 id="notesLabel">Notes</h3><div class="tools"><button type="button" id="checkGrammar" title="Check common English grammar errors on this device">Check grammar</button><button type="button" id="addLatex">+ LaTeX</button><button id="addEquation">+ Equation</button><button id="addCode">+ Code</button></div></div>
 <div id="note" class="note-editor" contenteditable="true" role="textbox" aria-labelledby="notesLabel" aria-multiline="true" spellcheck="true"></div>
 <div id="grammarPanel" hidden><span id="grammarHelp" role="status"></span><button type="button" id="undoGrammar" hidden>Undo</button></div>
 <div id="atomInspector" contenteditable="false" hidden><div class="row"><label for="atomInput" id="atomLabel">LaTeX</label><label id="langRow">Language <input id="atomLanguage" autocomplete="off" spellcheck="false"></label></div><textarea id="atomInput" rows="3" spellcheck="false"></textarea><div class="tools"><button id="finishAtom" class="primary">Done</button><button id="removeAtom">Remove</button></div></div></section></div>
@@ -379,7 +380,7 @@ function noteTokens(s){
     const eq=/^ *\$\$[ \t]*\r?\n([\s\S]*?)\r?\n *\$\$[ \t]*\r?$/.exec(raw);
     if(first>=0 && opening && closing && opening[1][0]===closing[1][0] && closing[1].length>=opening[1].length){
       const lang=opening[2].trim(),body=raw.slice(first+1,last).replace(/\r$/,'');
-      result.push({kind:lang==='math'?'math':'code',lang,body,block:true,raw});
+      result.push({kind:lang==='math'?'math':lang==='journal-latex'?'passage':'code',lang,body,block:true,raw});
     }else if(eq)result.push({kind:'math',body:eq[1],block:true,raw});
     else result.push(raw);
     cursor=r.end;
@@ -392,6 +393,7 @@ function fenced(lang,body){
 }
 function atomSource(a){
   if(a.raw!==undefined)return a.raw;
+  if(a.kind==='passage')return fenced('journal-latex',a.body);
   if(a.kind==='code'||a.block||a.body.includes('\n'))return fenced(a.kind==='math'?'math':a.lang,a.body);
   return '$`'+a.body+'`$';
 }
@@ -403,8 +405,69 @@ function codeView(source){
   }
   code.append(makeText(source.slice(cursor)));return code;
 }
+// Read the text-mode commands used in notes, and pass math to KaTeX.
+function renderPassage(root,source,depth=0){
+  if(depth>24){root.append(makeText(source));return}
+  const commands=/\\begin\{(align\*?|alignat\*?|gather\*?|equation\*?|aligned|gathered|cases|matrix|pmatrix|bmatrix)\}|\\(section|subsection|subsubsection|paragraph)\*?\{|\\(textbf|textit|emph|texttt)\{|\\\(|\\\[|\$\$?|\\[%$#&_{}]|\\\\|\\par\b|%[^\n]*|\n[ \t]*\n(?:[ \t]*\n)*|~/g;
+  let pos=0;
+  function plain(text){if(text)root.append(makeText(text.replace(/\r?\n/g,' ')))}
+  function groupEnd(start){
+    let level=1;
+    for(let i=start;i<source.length;i++){
+      if(source[i]==='\\'){i++;continue}
+      if(source[i]==='{')level++;
+      if(source[i]==='}'&&!--level)return i;
+    }
+    return -1;
+  }
+  function mathEnd(start,delimiter){
+    for(let i=start;i<source.length;i++){
+      if(source.startsWith(delimiter,i))return i;
+      if(source[i]==='\\')i++;
+      else if(source[i]==='%'){
+        const nl=source.indexOf('\n',i);if(nl<0)return -1;i=nl;
+      }
+    }
+    return -1;
+  }
+  for(let m;(m=commands.exec(source));){
+    plain(source.slice(pos,m.index));
+    const [token,env,heading,style]=m;
+    pos=commands.lastIndex;
+    if(heading||style){
+      const end=groupEnd(pos);
+      if(end<0){plain(source.slice(m.index));return}
+      const tags={section:'h3',subsection:'h4',subsubsection:'h5',paragraph:'strong',textbf:'strong',textit:'em',emph:'em',texttt:'code'};
+      const child=element(tags[heading||style]);
+      renderPassage(child,source.slice(pos,end),depth+1);root.append(child);
+      pos=end+1;
+    }else if(env||['$','$$','\\(','\\['].includes(token)){
+      const delimiter=env?'\\end{'+env+'}':({'\\(':'\\)','\\[':'\\]'})[token]||token;
+      const end=mathEnd(pos,delimiter);
+      if(end<0){plain(token);continue}
+      const after=end+delimiter.length;
+      const raw=source.slice(m.index,after),expr=env?raw:source.slice(pos,end);
+      const display=!!env||token==='$$'||token==='\\[';
+      const math=element('span');math.className=display?'passage-display':'passage-inline';
+      if(window.katex){
+        try{window.katex.render(expr,math,{output:'mathml',displayMode:display,throwOnError:true,trust:false})}
+        catch{math.textContent=raw;math.classList.add('passage-error');math.title='Check this equation’s LaTeX syntax.'}
+      }else math.textContent=raw;
+      root.append(math);pos=after;
+    }else if(token==='\\\\'){root.append(element('br'))}
+    else if(token==='\\par'||token.startsWith('\n')){const gap=element('span');gap.className='passage-break';root.append(gap)}
+    else if(token==='~'){root.append(makeText('\u00a0'))}
+    else if(token.startsWith('\\')){plain(token.slice(1))}
+    commands.lastIndex=pos;
+  }
+  plain(source.slice(pos));
+}
 function paintAtom(node){
   const a=atoms.get(node);node.replaceChildren();
+  if(a.kind==='passage'){
+    node.className='note-passage';node.setAttribute('aria-label','Edit LaTeX passage');
+    renderPassage(node,a.body);return;
+  }
   node.className=a.kind==='code'?'note-code':a.block||a.body.includes('\n')?'note-math display-math':'note-math';
   node.setAttribute('aria-label',a.kind==='code'?'Edit code block':'Edit equation');
   if(a.kind==='code'){const tag=element('small',a.lang||'Code');node.append(tag,codeView(a.body||' '));return}
@@ -458,20 +521,23 @@ function closeInspector(focus){
 function openInspector(node){
   closeInspector(false);editingAtom=node;const a=atoms.get(node),panel=el('atomInspector');
   node.after(panel);panel.hidden=false;
-  el('atomLabel').textContent=a.kind==='code'?'Code':'LaTeX';el('langRow').hidden=a.kind!=='code';
+  el('atomLabel').textContent=a.kind==='code'?'Code':a.kind==='passage'?'LaTeX passage':'LaTeX';
+  el('atomInput').rows=a.kind==='passage'?10:3;
+  el('atomInput').placeholder=a.kind==='passage'?'Paste prose and equations, e.g. Let $x$ be a real number.':'';
+  el('langRow').hidden=a.kind!=='code';
   el('atomLanguage').value=a.lang||'';el('atomInput').value=a.body;el('atomInput').focus();el('atomInput').select();
 }
 function insertAtom(kind){
   let r=selectionInNote()||rememberedRange;
   if(!r||!note.contains(r.commonAncestorContainer)){r=document.createRange();r.selectNodeContents(note);r.collapse(false)}
   r=r.cloneRange();closeInspector(false);const picked=r.toString();r.deleteContents();
-  const n=atom({kind,body:picked||(kind==='math'?'x':''),lang:'',block:kind==='code'});r.insertNode(n);
+  const n=atom({kind,body:picked||(kind==='math'?'x':''),lang:'',block:kind!=='math'});r.insertNode(n);
   caretAfter(n);commitJournal();openInspector(n);
 }
-for(const [id,kind] of [['addEquation','math'],['addCode','code']]){
+for(const [id,kind] of [['addLatex','passage'],['addEquation','math'],['addCode','code']]){
   el(id).onmousedown=e=>e.preventDefault();el(id).onclick=()=>insertAtom(kind);
 }
-function changeAtom(){if(!editingAtom)return;const a=atoms.get(editingAtom);delete a.raw;a.body=el('atomInput').value;if(a.kind==='code'){a.lang=el('atomLanguage').value.replace(/[^a-zA-Z0-9.+_#-]/g,'');if(a.lang==='math')a.lang='text'}paintAtom(editingAtom);commitJournal()}
+function changeAtom(){if(!editingAtom)return;const a=atoms.get(editingAtom);delete a.raw;a.body=el('atomInput').value;if(a.kind==='code'){a.lang=el('atomLanguage').value.replace(/[^a-zA-Z0-9.+_#-]/g,'');if(['math','journal-latex'].includes(a.lang))a.lang='text'}paintAtom(editingAtom);commitJournal()}
 el('atomInput').oninput=el('atomLanguage').oninput=changeAtom;
 el('finishAtom').onclick=()=>closeInspector(true);
 el('removeAtom').onclick=()=>{const n=editingAtom;if(!n)return;closeInspector(true);n.remove();commitJournal()};
@@ -498,7 +564,7 @@ note.oninput=e=>{
   commitJournal();
 };
 note.addEventListener('compositionend',()=>{typesetAtCaret();commitJournal()});
-window.addEventListener('load',()=>note.querySelectorAll('.note-math').forEach(paintAtom));
+window.addEventListener('load',()=>note.querySelectorAll('.note-math,.note-passage').forEach(paintAtom));
 async function entryFiles(){
   async function tree(ref){const r=await api('/git/trees/'+ref);if(!r.ok)throw apiError(r);const t=await r.json();if(t.truncated)throw Error('GitHub returned an incomplete file list.');return t.tree}
   const folder=(await tree('main')).find(f=>f.path==='entries'&&f.type==='tree');
@@ -675,4 +741,5 @@ el('undoGrammar').onclick=()=>{
 openDay(selected);
 restore();
 </script></body></html>
+
 
