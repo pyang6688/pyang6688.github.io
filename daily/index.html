@@ -28,8 +28,8 @@
 #atomInspector{display:block;margin:8px 0;padding:10px 12px;border:1px solid var(--edge);border-radius:6px;background:#f4f2e9;white-space:normal;line-height:1.4}
 #atomInspector label{font:600 .85rem var(--sans)}#atomInspector textarea{margin:6px 0;padding:8px;border:1px solid var(--edge);background:var(--paper);font:.94rem/1.5 ui-monospace,monospace}#atomLanguage{width:8rem}#atomInspector button{min-height:28px}
 .note-passage{display:block;margin:.5em 0;padding:.65em .9em;border-left:2px solid var(--edge);white-space:normal;overflow-wrap:anywhere;cursor:pointer}.note-passage:focus-visible{outline:2px solid var(--rust)}.note-passage :is(h3,h4,h5){margin:.45em 0;font-family:var(--serif)}.passage-display{display:block;overflow-x:auto;text-align:center;margin:.45em 0}.passage-break{display:block;height:.65em}.passage-error{color:var(--rust);font-family:monospace}.note-passage:empty::before{content:"LaTeX passage";color:var(--muted)}
-.note-editor{font:1.075rem/1.8 var(--sans)}.note-editor .katex{font-size:1.25em}.note-editor :is(.display-math,.passage-display) .katex{font-size:1.43em}.note-editor .katex-display{margin:.45em 0}.note-passage :is(h3,h4,h5){font-weight:normal}.note-image{display:block;max-width:100%;margin:.55em 0}.note-image img{display:block;max-width:100%;height:auto}
-.figure-tools{display:flex;flex-wrap:wrap;gap:.35rem;margin-top:.25rem}.figure-tools button{font:500 .76rem var(--sans);min-height:26px;padding:2px 7px;color:var(--muted)}.figure-caret{white-space:pre-wrap}
+.note-editor{font:1.075rem/1.8 var(--sans)}.note-editor .katex{font-size:var(--equation-size,1em)}.note-editor[data-math-size=small]{--equation-size:.85em}.note-editor[data-math-size=large]{--equation-size:1.2em}.note-editor[data-math-size=larger]{--equation-size:1.4em}.note-editor .katex-display{margin:.45em 0}.note-passage :is(h3,h4,h5){font-weight:normal}.note-image{display:block;max-width:100%;margin:.55em 0}.note-image img{display:block;max-width:100%;height:auto}
+.figure-tools{display:flex;flex-wrap:wrap;gap:.35rem;margin-top:.25rem}.figure-tools button{font:500 .76rem var(--sans);min-height:26px;padding:2px 7px;color:var(--muted)}.atom-caret{white-space:pre-wrap}
 #formatBar{display:flex;align-items:center;flex-wrap:wrap;gap:4px;margin:12px 0 0;padding:6px 0;border-top:1px solid var(--edge);font:500 .85rem var(--sans)}#formatBar select{max-width:100%;font:inherit;color:var(--ink);background:var(--paper);border:1px solid var(--edge);border-radius:5px;padding:4px;min-height:32px}#formatBar button{min-height:32px;min-width:32px;border:1px solid transparent;background:transparent;padding:3px 7px}#formatBar button:hover,#formatBar button[aria-pressed=true]{background:var(--rust-soft);color:var(--rust)}#formatBar .glyph{font:1.12rem Georgia,serif}#formatBar button:focus-visible,#formatBar select:focus-visible{outline:2px solid var(--rust)}
 .note-editor{margin-top:0;font:1.17rem/1.75 var(--serif);font-kerning:normal}.note-editor[data-reading-font=sans]{font-family:var(--sans)}.note-editor[data-reading-font=mono]{font-family:var(--mono)}.note-editor[data-reading-size=compact]{font-size:1.05rem}.note-editor[data-reading-size=large]{font-size:1.36rem}.note-editor hr{border:0;border-top:1px solid var(--edge);margin:.7em 0}.note-editor ins{text-decoration:underline;text-underline-offset:.12em}
 #grammarPanel{margin:8px 0;font-size:.9rem}#undoGrammar{margin-left:8px}
@@ -44,6 +44,7 @@
 <div id="formatBar" role="group" aria-label="Note formatting">
 <select id="noteFont" aria-label="Notes font" title="Notes font on this device"><option value="serif">Serif</option><option value="sans">Sans serif</option><option value="mono">Monospace</option></select>
 <select id="noteSize" aria-label="Notes text size" title="Notes text size on this device"><option value="compact">Small</option><option value="normal" selected>Regular</option><option value="large">Large</option></select>
+<select id="mathSize" aria-label="Equation size" title="Equation size relative to note text"><option value="small">Math 85%</option><option value="normal" selected>Math 100%</option><option value="large">Math 120%</option><option value="larger">Math 140%</option></select>
 <button type="button" class="glyph" data-command="bold" aria-label="Bold" aria-pressed="false" title="Bold (⌘/Ctrl+B)"><b>B</b></button>
 <button type="button" class="glyph" data-command="italic" aria-label="Italic" aria-pressed="false" title="Italic (⌘/Ctrl+I)"><i>I</i></button>
 <button type="button" class="glyph" data-command="underline" aria-label="Underline" aria-pressed="false" title="Underline (⌘/Ctrl+U)"><u>U</u></button>
@@ -51,7 +52,7 @@
 <button type="button" data-command="insertHorizontalRule" title="Insert a horizontal divider">Divider</button></div>
 <div id="note" class="note-editor" contenteditable="true" role="textbox" aria-labelledby="notesLabel" aria-multiline="true" spellcheck="true"></div>
 <div id="grammarPanel" hidden><span id="grammarHelp" role="status"></span><button type="button" id="undoGrammar" hidden>Undo</button></div>
-<div id="atomInspector" contenteditable="false" hidden><div class="row"><label for="atomInput" id="atomLabel">LaTeX</label><label id="langRow">Language <input id="atomLanguage" autocomplete="off" spellcheck="false"></label></div><textarea id="atomInput" rows="3" spellcheck="false"></textarea><div class="tools"><button id="finishAtom" class="primary">Done</button><button id="removeAtom">Remove</button></div></div></section></div>
+<div id="atomInspector" contenteditable="false" hidden><div class="row"><label for="atomInput" id="atomLabel">LaTeX</label><label id="langRow">Language <input id="atomLanguage" autocomplete="off" spellcheck="false"></label></div><textarea id="atomInput" rows="3" spellcheck="false"></textarea><div class="tools"><button id="finishAtom" class="primary">Done</button><button id="textBeforeAtom" type="button">Text before</button><button id="textAfterAtom" type="button">Text after</button><button id="removeAtom">Remove</button></div></div></section></div>
 <div id="rawPane" hidden><label class="raw-label" for="entry">Entry Markdown</label><textarea id="entry" spellcheck="false" aria-describedby="status"></textarea></div></div>
 <section class="carry" aria-labelledby="carryTitle"><div class="row"><h3 id="carryTitle">Unfinished from earlier days</h3><button id="refreshTasks">Refresh</button></div><div id="backlog"></div><p id="backlogState" role="status"></p><p id="taskUpdate" role="status"></p></section><footer class="sheet-foot"><div class="actions"><p id="status" role="status"></p><button id="retry">Sync now</button></div><p id="err" role="alert"></p><div id="conflict" hidden><p>The repository has a different version. Copy your draft if you want to keep both.</p><button id="useRemote">Use repository version</button> <button id="useLocal">Keep my draft</button></div></footer></article>
 <aside class="side"><section aria-label="Journal calendar"><h3>Calendar</h3><div class="month-nav"><strong id="calendarMonth"></strong><div class="date-nav"><button id="previousMonth" aria-label="Previous month">‹</button><button id="nextMonth" aria-label="Next month">›</button></div></div><div id="calendar" class="cal"></div><div class="datejump"><label for="date" class="sr">Entry date</label><input id="date" type="date"><button id="todayButton">Today</button></div></section>
@@ -456,7 +457,7 @@ async function pasteImages(files,range,rawMode=false){
       last=atom({kind:'image',body:'',name,raw:link(name)});
       range.insertNode(last);range.setStartAfter(last);range.collapse(true);
     }
-    prepareFigureEdges(note);writeBesideFigure(last,true);commitJournal();
+    prepareAtomEdges(note);writeBesideAtom(last,true);commitJournal();
   }catch(e){notice(day,'Screenshot was not inserted.',e.message)}
 }
 function noteTokens(s){
@@ -581,21 +582,21 @@ function paintAtom(node){
 // A block marked contenteditable=false needs a real text position on either side.
 // The zero-width character belongs only to the editor and is omitted on save.
 const caretMarker='\u200b';
-function figureEdge(figure,after){
-  const sibling=after?figure.nextSibling:figure.previousSibling;
+function atomEdge(node,after){
+  const sibling=after?node.nextSibling:node.previousSibling;
   if(sibling?.nodeType===Node.TEXT_NODE&&sibling.length)return sibling;
-  if(sibling?.classList?.contains('figure-caret'))return sibling;
-  const edge=element('span',caretMarker);edge.className='figure-caret';
-  if(after)figure.after(edge);else figure.before(edge);
+  if(sibling?.classList?.contains('atom-caret'))return sibling;
+  const edge=element('span',caretMarker);edge.className='atom-caret';
+  if(after)node.after(edge);else node.before(edge);
   return edge;
 }
-function prepareFigureEdges(root){
-  for(const figure of root.querySelectorAll('.note-image')){
-    figureEdge(figure,false);figureEdge(figure,true);
+function prepareAtomEdges(root){
+  for(const node of root.querySelectorAll('.note-image,.note-passage,.note-code,.note-math')){
+    atomEdge(node,false);atomEdge(node,true);
   }
 }
-function writeBesideFigure(figure,after){
-  const edge=figureEdge(figure,after),r=document.createRange();
+function writeBesideAtom(node,after){
+  const edge=atomEdge(node,after),r=document.createRange();
   r.selectNodeContents(edge);r.collapse(after);
   if(after&&edge.firstChild?.nodeType===Node.TEXT_NODE&&edge.firstChild.data.startsWith(caretMarker)){
     r.setStart(edge.firstChild,1);r.collapse(true);
@@ -608,16 +609,16 @@ function removeFigure(figure){
   if(note.contains(figure)){r.deleteContents();r.collapse(true);place(r)}
   commitJournal();
 }
-function figureAtCaret(range,backward){
+function adjacentAtom(range,backward){
   if(!range?.collapsed)return null;
   let node=range.startContainer,offset=range.startOffset;
   if(node.nodeType===Node.TEXT_NODE){
     let text=backward?node.data.slice(0,offset):node.data.slice(offset);
-    if(node.parentElement.closest('.figure-caret'))text=text.replace(caretMarker,'');
+    if(node.parentElement.closest('.atom-caret'))text=text.replace(caretMarker,'');
     if(text)return null;
   }else{
     const neighbor=node.childNodes[backward?offset-1:offset];
-    if(neighbor?.nodeType===Node.ELEMENT_NODE&&neighbor.matches('.note-image'))return neighbor;
+    if(atoms.has(neighbor))return neighbor;
     if(neighbor&&!(neighbor.nodeType===Node.TEXT_NODE&&!neighbor.length))return null;
     if(neighbor)node=neighbor;
   }
@@ -625,8 +626,8 @@ function figureAtCaret(range,backward){
     const neighbor=backward?node.previousSibling:node.nextSibling;
     if(!neighbor){node=node.parentNode;continue}
     if(neighbor.nodeType===Node.TEXT_NODE&&!neighbor.length){node=neighbor;continue}
-    if(neighbor.classList?.contains('figure-caret')&&neighbor.textContent===caretMarker){node=neighbor;continue}
-    return neighbor.classList?.contains('note-image')?neighbor:null;
+    if(neighbor.classList?.contains('atom-caret')&&neighbor.textContent===caretMarker){node=neighbor;continue}
+    return atoms.has(neighbor)?neighbor:null;
   }
   return null;
 }
@@ -636,7 +637,7 @@ function imageNode(a){
   for(const [action,label] of [['before','Text before'],['after','Text after'],['remove','Remove figure']]){
     const button=element('button',label);button.type='button';button.dataset.action=action;
     button.onmousedown=e=>e.preventDefault();
-    button.onclick=()=>action==='remove'?removeFigure(figure):writeBesideFigure(figure,action==='after');
+    button.onclick=()=>action==='remove'?removeFigure(figure):writeBesideAtom(figure,action==='after');
     tools.append(button);
   }
   figure.append(preview,tools);showImage(preview,a.name);
@@ -648,7 +649,13 @@ function atom(a){
   const n=element('span');n.contentEditable='false';
   n.tabIndex=0;n.setAttribute('role','button');atoms.set(n,a);paintAtom(n);
   n.onclick=()=>openInspector(n);
-  n.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();openInspector(n)}};
+  n.onkeydown=e=>{
+    if(e.target!==n||e.isComposing||e.altKey||e.metaKey||e.ctrlKey||e.shiftKey)return;
+    if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();openInspector(n)}
+    if(e.key==='ArrowUp'||e.key==='ArrowDown'){
+      e.preventDefault();e.stopPropagation();closeInspector(false);writeBesideAtom(n,e.key==='ArrowDown');
+    }
+  };
   return n;
 }
 const markNames={b:'bold',strong:'bold',i:'italic',em:'italic',u:'underline',ins:'underline',s:'strikeThrough',strike:'strikeThrough',del:'strikeThrough'};
@@ -718,13 +725,13 @@ function nodeMarks(node){
   return marks.map(m=>['<'+markTags[m]+'>','</'+markTags[m]+'>']);
 }
 
-function loadNote(s){rememberedRange=null;note.replaceChildren(...pieces(s));prepareFigureEdges(note)}
+function loadNote(s){rememberedRange=null;note.replaceChildren(...pieces(s));prepareAtomEdges(note)}
 function noteMarkdown(){
   const chunks=[];
   function visit(n){
     if(n===el('atomInspector'))return;
     if(atoms.has(n)){chunks.push(atoms.get(n));return}
-    if(n.nodeType===Node.TEXT_NODE){chunks.push(n.parentElement.closest('.figure-caret')?n.data.replace(caretMarker,''):n.data);return}
+    if(n.nodeType===Node.TEXT_NODE){chunks.push(n.parentElement.closest('.atom-caret')?n.data.replace(caretMarker,''):n.data);return}
     if(n.nodeName==='BR'){chunks.push('\n');return}
     if(n.nodeName==='HR'){chunks.push({kind:'rule',body:'',block:true,raw:n.dataset.source||'<hr>'});return}
     const marks=nodeMarks(n);
@@ -750,7 +757,6 @@ function selectionInNote(){
   const r=s.getRangeAt(0);return note.contains(r.commonAncestorContainer)&&!el('atomInspector').contains(r.commonAncestorContainer)?r:null;
 }
 function place(r){note.focus({preventScroll:true});const s=getSelection();s.removeAllRanges();s.addRange(r);rememberedRange=r.cloneRange()}
-function caretAfter(node){const r=document.createRange();r.setStartAfter(node);r.collapse(true);place(r)}
 document.addEventListener('selectionchange',()=>{const r=selectionInNote();if(r)rememberedRange=r.cloneRange()});
 const formatBar=el('formatBar'),formatButtons=Array.from(formatBar.querySelectorAll('[data-command]'));
 function showActiveMarks(){
@@ -776,7 +782,7 @@ for(const button of formatButtons){
   };
 }
 if(document.queryCommandState)document.addEventListener('selectionchange',showActiveMarks);
-for(const [id,attr] of [['noteFont','readingFont'],['noteSize','readingSize']]){
+for(const [id,attr] of [['noteFont','readingFont'],['noteSize','readingSize'],['mathSize','mathSize']]){
   const select=el(id),key='daily-progress-'+id;
   let saved;try{saved=localStorage.getItem(key)}catch{}
   if(Array.from(select.options).some(o=>o.value===saved))select.value=saved;
@@ -787,26 +793,28 @@ for(const [id,attr] of [['noteFont','readingFont'],['noteSize','readingSize']]){
   };
 }
 
-function closeInspector(focus){
+function closeInspector(focus,after=true){
   const target=editingAtom;editingAtom=null;
-  const panel=el('atomInspector');panel.hidden=true;el('noteSection').append(panel);
-  if(focus&&target&&note.contains(target))caretAfter(target);
+  el('atomInspector').hidden=true;
+  if(focus&&target&&note.contains(target))writeBesideAtom(target,after);
 }
-function openInspector(node){
+function openInspector(node,selectPlaceholder=false){
   closeInspector(false);editingAtom=node;const a=atoms.get(node),panel=el('atomInspector');
-  node.after(panel);panel.hidden=false;
+  // The source textarea has its own editing context outside the rich-text field.
+  panel.hidden=false;
   el('atomLabel').textContent=a.kind==='code'?'Code':a.kind==='passage'?'LaTeX passage':'LaTeX';
   el('atomInput').rows=a.kind==='passage'?10:3;
   el('atomInput').placeholder=a.kind==='passage'?'Paste prose and equations, e.g. Let $x$ be a real number.':'';
   el('langRow').hidden=a.kind!=='code';
-  el('atomLanguage').value=a.lang||'';el('atomInput').value=a.body;el('atomInput').focus();el('atomInput').select();
+  el('atomLanguage').value=a.lang||'';const input=el('atomInput');input.value=a.body;input.focus();
+  if(selectPlaceholder)input.select();else input.setSelectionRange(input.value.length,input.value.length);
 }
 function insertAtom(kind){
   let r=selectionInNote()||rememberedRange;
   if(!r||!note.contains(r.commonAncestorContainer)){r=document.createRange();r.selectNodeContents(note);r.collapse(false)}
   r=r.cloneRange();closeInspector(false);const picked=r.toString();r.deleteContents();
   const n=atom({kind,body:picked||(kind==='math'?'x':''),lang:'',block:kind!=='math'});r.insertNode(n);
-  caretAfter(n);commitJournal();openInspector(n);
+  atomEdge(n,false);atomEdge(n,true);commitJournal();openInspector(n,kind==='math'&&!picked);
 }
 for(const [id,kind] of [['addLatex','passage'],['addEquation','math'],['addCode','code']]){
   el(id).onmousedown=e=>e.preventDefault();el(id).onclick=()=>insertAtom(kind);
@@ -814,14 +822,24 @@ for(const [id,kind] of [['addLatex','passage'],['addEquation','math'],['addCode'
 function changeAtom(){if(!editingAtom)return;const a=atoms.get(editingAtom);delete a.raw;a.body=el('atomInput').value;if(a.kind==='code'){a.lang=el('atomLanguage').value.replace(/[^a-zA-Z0-9.+_#-]/g,'');if(['math','journal-latex'].includes(a.lang))a.lang='text'}paintAtom(editingAtom);commitJournal()}
 el('atomInput').oninput=el('atomLanguage').oninput=changeAtom;
 el('finishAtom').onclick=()=>closeInspector(true);
+el('textBeforeAtom').onclick=()=>closeInspector(true,false);
+el('textAfterAtom').onclick=()=>closeInspector(true,true);
 el('removeAtom').onclick=()=>{const n=editingAtom;if(!n)return;closeInspector(true);n.remove();commitJournal()};
 el('atomInspector').onkeydown=e=>{if(e.key==='Escape'||((e.ctrlKey||e.metaKey)&&e.key==='Enter')){e.preventDefault();closeInspector(true)}};
 note.addEventListener('pointerdown',e=>{if(!el('atomInspector').contains(e.target)&&!e.target.closest('[role=button]'))closeInspector(false)});
+note.addEventListener('keydown',e=>{
+  if(e.defaultPrevented||e.isComposing||e.shiftKey||e.ctrlKey||e.metaKey||e.altKey)return;
+  if(e.key!=='ArrowUp'&&e.key!=='ArrowDown')return;
+  const up=e.key==='ArrowUp',node=adjacentAtom(selectionInNote(),up);
+  if(node&&(atoms.get(node).block||atoms.get(node).kind==='code')){
+    e.preventDefault();closeInspector(false);writeBesideAtom(node,!up);
+  }
+});
 note.addEventListener('beforeinput',e=>{
   if(el('atomInspector').contains(e.target))return;
   if(e.inputType==='deleteContentBackward'||e.inputType==='deleteContentForward'){
-    const figure=figureAtCaret(selectionInNote(),e.inputType==='deleteContentBackward');
-    if(figure){e.preventDefault();removeFigure(figure);return}
+    const figure=adjacentAtom(selectionInNote(),e.inputType==='deleteContentBackward');
+    if(atoms.get(figure)?.kind==='image'){e.preventDefault();removeFigure(figure);return}
   }
   if(e.inputType==='insertParagraph'||e.inputType==='insertLineBreak'){e.preventDefault();document.execCommand('insertText',false,'\n')}
 });
@@ -848,8 +866,8 @@ function typesetAtCaret(){
   const nodes=tokens.filter(n=>n!=='').map(n=>typeof n==='string'?makeText(n):atom(n));
   t.replaceWith(...nodes,tail);
   const last=nodes.at(-1);
-  if(atoms.get(last)?.kind==='image'){prepareFigureEdges(note);writeBesideFigure(last,true);return}
-  if(nodes.some(n=>atoms.get(n)?.kind==='image'))prepareFigureEdges(note);
+  prepareAtomEdges(note);
+  if(atoms.has(last)){writeBesideAtom(last,true);return}
   const cursor=document.createRange();cursor.setStart(tail,0);cursor.collapse(true);place(cursor);
 }
 note.oninput=e=>{
@@ -1035,6 +1053,7 @@ el('undoGrammar').onclick=()=>{
 openDay(selected);
 restore();
 </script></body></html>
+
 
 
 
