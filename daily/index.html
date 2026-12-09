@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js; style-src 'unsafe-inline' https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css; font-src https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/fonts/; connect-src https://api.github.com; form-action 'none'; base-uri 'none'; img-src blob:">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js; style-src 'unsafe-inline' https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css; font-src https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/fonts/; connect-src https://api.github.com https://huggingface.co/api/daily_papers; form-action 'none'; base-uri 'none'; img-src blob:">
 <title>Daily Progress · Journal</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossorigin="anonymous">
 <style>
@@ -29,6 +29,20 @@
 #atomInspector label{font:600 .85rem var(--sans)}#atomInspector textarea{margin:6px 0;padding:8px;border:1px solid var(--edge);background:var(--paper);font:.94rem/1.5 ui-monospace,monospace}#atomLanguage{width:8rem}#atomInspector button{min-height:28px}
 .note-passage{display:block;margin:.5em 0;padding:.65em .9em;border-left:2px solid var(--edge);white-space:normal;overflow-wrap:anywhere;cursor:pointer}.note-passage:focus-visible{outline:2px solid var(--rust)}.note-passage :is(h3,h4,h5){margin:.45em 0;font-family:var(--serif)}.passage-display{display:block;overflow-x:auto;text-align:center;margin:.45em 0}.passage-break{display:block;height:.65em}.passage-error{color:var(--rust);font-family:monospace}.note-passage:empty::before{content:"LaTeX passage";color:var(--muted)}
 .note-editor{font:1.075rem/1.8 var(--sans)}.note-editor .katex{font-size:var(--equation-size,1em)}.note-editor[data-math-size=small]{--equation-size:.85em}.note-editor[data-math-size=large]{--equation-size:1.2em}.note-editor[data-math-size=larger]{--equation-size:1.4em}.note-editor .katex-display{margin:.45em 0}.note-passage :is(h3,h4,h5){font-weight:normal}.note-image{display:block;max-width:100%;margin:.55em 0}.note-image img{display:block;max-width:100%;height:auto}
+.figure-frame{position:relative;display:block;width:fit-content;max-width:100%}
+.figure-frame[data-sized] img{width:100%}.figure-frame .figure-preview{display:block}
+.figure-grip{position:absolute;right:0;bottom:0;width:29px;height:29px;min-height:0;padding:0;cursor:ew-resize;touch-action:none;user-select:none;color:white;background:#373b33de;border:1px solid #fff;border-radius:5px;font:18px/1 var(--sans)}
+.figure-frame:not(:has(img[src])) .figure-grip{display:none}
+.figure-tools{align-items:center;font:500 .76rem var(--sans);color:var(--muted)}
+.figure-tools label{display:inline-flex;align-items:center;gap:5px;margin:0;font:inherit}
+.figure-tools input[type=range]{width:86px;max-width:25vw;min-height:26px;margin:0;padding:0;accent-color:var(--rust)}
+.figure-tools output{min-width:3em}
+.research-heading{display:flex;align-items:center;justify-content:space-between;gap:.4rem}.research-heading button{font-size:.75rem;min-height:26px;padding:2px 7px}
+#researchDate{margin:.25rem 0 .6rem;font-size:.77rem}
+#researchTopics{margin:.5rem 0;font-size:.84rem}
+#researchPapers{list-style:none;padding:0}.research-paper{padding:.65rem 0;border-top:1px solid var(--edge)}
+.research-paper a{font:600 1rem/1.3 var(--serif)}.research-paper .votes{display:block;color:var(--rust);font:600 .75rem var(--sans);margin:.25rem 0}
+.research-paper p{font-size:.85rem;line-height:1.45}#researchState{font-size:.78rem}#researchSource{font-size:.78rem}
 .figure-tools{display:flex;flex-wrap:wrap;gap:.35rem;margin-top:.25rem}.figure-tools button{font:500 .76rem var(--sans);min-height:26px;padding:2px 7px;color:var(--muted)}.atom-caret{white-space:pre-wrap}
 #formatBar{display:flex;align-items:center;flex-wrap:wrap;gap:4px;margin:12px 0 0;padding:6px 0;border-top:1px solid var(--edge);font:500 .85rem var(--sans)}#formatBar select{max-width:100%;font:inherit;color:var(--ink);background:var(--paper);border:1px solid var(--edge);border-radius:5px;padding:4px;min-height:32px}#formatBar button{min-height:32px;min-width:32px;border:1px solid transparent;background:transparent;padding:3px 7px}#formatBar button:hover,#formatBar button[aria-pressed=true]{background:var(--rust-soft);color:var(--rust)}#formatBar .glyph{font:1.12rem Georgia,serif}#formatBar button:focus-visible,#formatBar select:focus-visible{outline:2px solid var(--rust)}
 .note-editor{margin-top:0;font:1.17rem/1.75 var(--serif);font-kerning:normal}.note-editor[data-reading-font=sans]{font-family:var(--sans)}.note-editor[data-reading-font=mono]{font-family:var(--mono)}.note-editor[data-reading-size=compact]{font-size:1.05rem}.note-editor[data-reading-size=large]{font-size:1.36rem}.note-editor hr{border:0;border-top:1px solid var(--edge);margin:.7em 0}.note-editor ins{text-decoration:underline;text-underline-offset:.12em}
@@ -56,6 +70,8 @@
 <div id="rawPane" hidden><label class="raw-label" for="entry">Entry Markdown</label><textarea id="entry" spellcheck="false" aria-describedby="status"></textarea></div></div>
 <section class="carry" aria-labelledby="carryTitle"><div class="row"><h3 id="carryTitle">Unfinished from earlier days</h3><button id="refreshTasks">Refresh</button></div><div id="backlog"></div><p id="backlogState" role="status"></p><p id="taskUpdate" role="status"></p></section><footer class="sheet-foot"><div class="actions"><p id="status" role="status"></p><button id="retry">Sync now</button></div><p id="err" role="alert"></p><div id="conflict" hidden><p>The repository has a different version. Copy your draft if you want to keep both.</p><button id="useRemote">Use repository version</button> <button id="useLocal">Keep my draft</button></div></footer></article>
 <aside class="side"><section aria-label="Journal calendar"><h3>Calendar</h3><div class="month-nav"><strong id="calendarMonth"></strong><div class="date-nav"><button id="previousMonth" aria-label="Previous month">‹</button><button id="nextMonth" aria-label="Next month">›</button></div></div><div id="calendar" class="cal"></div><div class="datejump"><label for="date" class="sr">Entry date</label><input id="date" type="date"><button id="todayButton">Today</button></div></section>
+<section aria-labelledby="researchHeading"><div class="research-heading"><h3 id="researchHeading">Yesterday’s research</h3><button type="button" id="researchRefresh" aria-label="Refresh yesterday’s research">Refresh</button></div>
+<p id="researchDate"></p><p id="researchTopics" hidden></p><ul id="researchPapers"></ul><p id="researchState" role="status"></p><a id="researchSource" target="_blank" rel="noopener noreferrer">Hugging Face Daily Papers ↗</a></section>
 <details id="auth"><summary>GitHub connection</summary><p>Connect to save entries to your private <strong>daily-progress</strong> repository.</p><p><a href="https://github.com/settings/personal-access-tokens/new?name=Daily+Progress+Pages&amp;target_name=pyang6688&amp;contents=write" target="_blank" rel="noopener noreferrer">Create a fine-grained token ↗</a> for this repository with <strong>Contents: Read and write</strong>.</p>
 <label for="token" class="tokens">Repository token</label><input id="token" type="password" autocomplete="off" spellcheck="false"><label class="check"><input id="remember" type="checkbox" checked> Remember this device</label><div class="stack"><button id="connect" class="primary">Connect</button><button id="disconnect" hidden>Disconnect and forget device</button></div><p id="deviceStatus" role="status"></p></details>
 <details><summary>Entry history</summary><p>Open a saved date here. Issue-based entries open on GitHub.</p><ul id="history"></ul></details></aside></div></main>
@@ -464,11 +480,11 @@ function noteTokens(s){
   const result=[];let cursor=0;
   function prose(text){
     // Skip inline code and escaped dollars when looking for inline math.
-    const re=/(`+)(?!`)([^\n]*?)\1(?!`)|\\\$|\$\$([^\n]+?)\$\$|\$`([\s\S]*?)`\$|\$(?![\s$])((?:\\.|[^$\n\\])+?)(?<!\s)\$(?!\d)|!\[Screenshot\]\(images\/([a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}\.(?:png|jpg|webp|gif))\)/g;
+    const re=/(`+)(?!`)([^\n]*?)\1(?!`)|\\\$|\$\$([^\n]+?)\$\$|\$`([\s\S]*?)`\$|\$(?![\s$])((?:\\.|[^$\n\\])+?)(?<!\s)\$(?!\d)|!\[Screenshot\]\(images\/([a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}\.(?:png|jpg|webp|gif))(?: "width=(100|[1-9]\d)%")?\)/g;
     let at=0;
     for(const m of text.matchAll(re)){
       if(m[6]){
-        result.push(text.slice(at,m.index),{kind:'image',name:m[6],body:'',raw:m[0]});at=m.index+m[0].length;continue;
+        result.push(text.slice(at,m.index),{kind:'image',name:m[6],width:Number(m[7])||null,body:'',raw:m[0]});at=m.index+m[0].length;continue;
       }
       const expr=m[3]??m[4]??m[5];if(expr===undefined)continue;
       result.push(text.slice(at,m.index),{kind:'math',body:expr,block:m[3]!==undefined,raw:m[0]});at=m.index+m[0].length;
@@ -496,6 +512,7 @@ function fenced(lang,body){
 }
 function atomSource(a){
   if(a.raw!==undefined)return a.raw;
+  if(a.kind==='image')return '![Screenshot](images/'+a.name+(a.width?' "width='+a.width+'%"':'')+')';
   if(a.kind==='passage')return fenced('journal-latex',a.body);
   if(a.kind==='code'||a.block||a.body.includes('\n'))return fenced(a.kind==='math'?'math':a.lang,a.body);
   return '$`'+a.body+'`$';
@@ -634,13 +651,44 @@ function adjacentAtom(range,backward){
 function imageNode(a){
   const figure=element('span');figure.className='note-image';figure.contentEditable='false';atoms.set(figure,a);
   const preview=element('span'),tools=element('span');preview.className='figure-preview';tools.className='figure-tools';
+  const frame=element('span');frame.className='figure-frame';
+  const grip=element('span','↔');grip.className='figure-grip';grip.setAttribute('aria-hidden','true');
+  grip.title='Drag to resize';frame.append(preview,grip);
+  const label=element('label','Width'),size=element('input'),output=element('output'),reset=element('button','Original size');
+  size.type='range';size.min='10';size.max='100';size.step='1';size.setAttribute('aria-label','Figure width as a percentage of the note');
+  reset.type='button';label.append(size,output);tools.append(label,reset);
+  function drawWidth(){
+    frame.style.width=a.width?a.width+'%':'';
+    frame.toggleAttribute('data-sized',!!a.width);
+    const natural=figure.clientWidth?Math.round(frame.getBoundingClientRect().width/figure.clientWidth*100):100;
+    size.value=String(a.width||Math.max(10,natural));output.textContent=a.width?a.width+'%':'Auto';
+    size.setAttribute('aria-valuetext',a.width?a.width+' percent':'Original size');
+    reset.disabled=!a.width;
+  }
+  function setWidth(value){
+    if((a.width||null)===value)return;
+    a.width=value;delete a.raw;drawWidth();commitJournal();
+  }
+  size.oninput=e=>{e.stopPropagation();setWidth(Number(size.value))};
+  size.onkeydown=e=>e.stopPropagation();
+  reset.onclick=()=>setWidth(null);
+  preview.addEventListener('load',drawWidth,true);
+  grip.onpointerdown=e=>{
+    if(e.button!==0||!e.isPrimary||!figure.clientWidth)return;
+    e.preventDefault();const startX=e.clientX,startWidth=frame.getBoundingClientRect().width;
+    grip.setPointerCapture(e.pointerId);
+    grip.onpointermove=move=>{
+      if(move.pointerId===e.pointerId)setWidth(Math.max(10,Math.min(100,Math.round(100*(startWidth+move.clientX-startX)/figure.clientWidth))));
+    };
+    grip.onlostpointercapture=()=>{grip.onpointermove=null};
+  };
   for(const [action,label] of [['before','Text before'],['after','Text after'],['remove','Remove figure']]){
     const button=element('button',label);button.type='button';button.dataset.action=action;
     button.onmousedown=e=>e.preventDefault();
     button.onclick=()=>action==='remove'?removeFigure(figure):writeBesideAtom(figure,action==='after');
     tools.append(button);
   }
-  figure.append(preview,tools);showImage(preview,a.name);
+  figure.append(frame,tools);drawWidth();showImage(preview,a.name);
   return figure;
 }
 
@@ -1052,6 +1100,90 @@ el('undoGrammar').onclick=()=>{
 
 openDay(selected);
 restore();
+// Daily Papers runs independently of the journal and its GitHub connection.
+(()=>{
+  const CACHE='daily-progress-research-v1',ttl=30*60*1000,minVotes=100;
+  const source=el('researchSource'),status=el('researchState'),papers=el('researchPapers'),topics=el('researchTopics'),refresh=el('researchRefresh');
+  let cache,dayOnScreen,request;
+  try{cache=JSON.parse(localStorage.getItem(CACHE))}catch{}
+  function show(items){
+    papers.replaceChildren();topics.hidden=true;topics.textContent='';
+    const counts=new Map(),candidates=[];
+    for(const item of items){
+      const li=element('li'),link=element('a',item.title),votes=element('span','↑ '+item.votes+' upvotes');
+      li.className='research-paper';votes.className='votes';
+      link.href='https://huggingface.co/papers/'+encodeURIComponent(item.id);link.target='_blank';link.rel='noopener noreferrer';
+      li.append(link,votes);if(item.summary)li.append(element('p',item.summary));papers.append(li);
+      const labels=new Set(item.tags.map(t=>t.toLowerCase()));
+      for(const key of labels)counts.set(key,(counts.get(key)||0)+1);
+    }
+    // Give recurring topics priority; represent each paper before adding its secondary tags.
+    const ranks=new Map();
+    for(const item of items)for(const [rank,tag] of item.tags.entries()){
+      const key=tag.toLowerCase(),previous=ranks.get(key);
+      if(previous===undefined){candidates.push(tag);ranks.set(key,rank)}
+      else ranks.set(key,Math.min(previous,rank));
+    }
+    candidates.sort((a,b)=>counts.get(b.toLowerCase())-counts.get(a.toLowerCase())||ranks.get(a.toLowerCase())-ranks.get(b.toLowerCase()));
+    if(candidates.length){
+      topics.append(element('strong','Topics'),makeText(' · '+candidates.slice(0,4).join(' · ')));topics.hidden=false;
+    }
+  }
+  async function fetchDigest(day,signal){
+    const picked=new Map(),seen=new Set();
+    for(let page=0;;page++){
+      const response=await fetch('https://huggingface.co/api/daily_papers?date='+day+'&limit=100&p='+page,{credentials:'omit',referrerPolicy:'no-referrer',signal});
+      if(!response.ok)throw Error('Feed unavailable');
+      const rows=await response.json();if(!Array.isArray(rows))throw Error('Unexpected feed');
+      const before=seen.size;
+      for(const row of rows){
+        const p=row?.paper;if(typeof p?.id!=='string'||seen.has(p.id))continue;
+        seen.add(p.id);
+        if(p.submittedOnDailyAt&&p.submittedOnDailyAt.slice(0,10)!==day)continue;
+        if(!Number.isFinite(p.upvotes)||p.upvotes<minVotes||!p.title)continue;
+        const abstract=(p.summary||'').replace(/\s+/g,' ').trim();
+        const sentence=abstract.match(/^.*?[.!?](?:\s|$)/)?.[0].trim()||abstract;
+        const summary=p.ai_summary||sentence;
+        const tags=(Array.isArray(p.ai_keywords)?p.ai_keywords:[]).filter(t=>typeof t==='string'&&t.trim()).map(t=>t.trim());
+        picked.set(p.id,{id:p.id,title:p.title,votes:p.upvotes,summary,tags});
+      }
+      if(seen.size===before||!response.headers.get('link')?.includes('rel="next"'))break;
+    }
+    return [...picked.values()].sort((a,b)=>b.votes-a.votes||a.title.localeCompare(b.title));
+  }
+  function caption(snapshot,stale=false){
+    const time=new Date(snapshot.at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+    return (snapshot.items.length?'':'No papers reached 100 upvotes. ')+(stale?'Refresh failed. Showing counts from ':'Votes checked at ')+time+'.';
+  }
+  async function update(force=false){
+    const yesterday=new Date();yesterday.setDate(yesterday.getDate()-1);
+    const day=dateId(yesterday),saved=cache?.day===day&&Array.isArray(cache.items)?cache:null;
+    if(day!==dayOnScreen){
+      dayOnScreen=day;
+      el('researchDate').textContent=formatDate(yesterday,{month:'short',day:'numeric',year:'numeric'})+' · AI & ML · 100+ upvotes';
+      source.href='https://huggingface.co/papers/date/'+day;
+      show(saved?.items||[]);status.textContent=saved?caption(saved):'Loading papers…';
+    }
+    if(request?.day===day||(!force&&saved&&Date.now()-saved.at<ttl))return;
+    request?.controller.abort();
+    const job={day,controller:new AbortController()};request=job;refresh.disabled=true;
+    const timeout=setTimeout(()=>job.controller.abort(),25000);
+    try{
+      const items=await fetchDigest(day,job.controller.signal);if(request!==job)return;
+      cache={day,at:Date.now(),items};show(items);status.textContent=caption(cache);
+      try{localStorage.setItem(CACHE,JSON.stringify(cache))}catch{}
+    }catch{
+      if(request===job)status.textContent=saved?caption(saved,true):'Couldn’t load the feed. Refresh to try again.';
+    }finally{
+      clearTimeout(timeout);if(request===job){request=null;refresh.disabled=false}
+    }
+  }
+  refresh.onclick=()=>update(true);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)update()});
+  setInterval(()=>{if(!document.hidden)update()},60000);
+  update();
+})();
+
 </script></body></html>
 
 
