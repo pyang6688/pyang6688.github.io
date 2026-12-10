@@ -47,14 +47,54 @@
 #formatBar{display:flex;align-items:center;flex-wrap:wrap;gap:4px;margin:12px 0 0;padding:6px 0;border-top:1px solid var(--edge);font:500 .85rem var(--sans)}#formatBar select{max-width:100%;font:inherit;color:var(--ink);background:var(--paper);border:1px solid var(--edge);border-radius:5px;padding:4px;min-height:32px}#formatBar button{min-height:32px;min-width:32px;border:1px solid transparent;background:transparent;padding:3px 7px}#formatBar button:hover,#formatBar button[aria-pressed=true]{background:var(--rust-soft);color:var(--rust)}#formatBar .glyph{font:1.12rem Georgia,serif}#formatBar button:focus-visible,#formatBar select:focus-visible{outline:2px solid var(--rust)}
 .note-editor{margin-top:0;font:1.17rem/1.75 var(--serif);font-kerning:normal}.note-editor[data-reading-font=sans]{font-family:var(--sans)}.note-editor[data-reading-font=mono]{font-family:var(--mono)}.note-editor[data-reading-size=compact]{font-size:1.05rem}.note-editor[data-reading-size=large]{font-size:1.36rem}.note-editor hr{border:0;border-top:1px solid var(--edge);margin:.7em 0}.note-editor ins{text-decoration:underline;text-underline-offset:.12em}
 #grammarPanel{margin:8px 0;font-size:.9rem}#undoGrammar{margin-left:8px}
+#auth{position:relative;z-index:8;font:500 .86rem/1.5 var(--sans)}
+#auth summary{list-style:none;display:flex;align-items:center;gap:.45rem;padding:5px 10px;cursor:pointer;border:1px solid var(--edge);border-radius:5px;background:var(--paper);white-space:nowrap}
+#auth summary::-webkit-details-marker{display:none}
+#auth .connection-dot{width:8px;height:8px;border-radius:50%;background:var(--edge);border:1px solid var(--muted)}
+#auth[data-connected=true] .connection-dot{background:#54805b;border-color:#47694b}
+.connection-panel{position:absolute;right:0;top:calc(100% + 7px);width:min(322px,calc(100vw - 24px));max-height:75dvh;overflow:auto;padding:16px;background:var(--paper);border:1px solid var(--edge);border-radius:7px;box-shadow:0 6px 22px #272d2528}
+.connection-panel p{margin-bottom:8px;color:var(--muted)}.connection-panel input[type=password]{width:100%;margin:4px 0}
+.connection-panel input[type=checkbox]{min-height:0}.connection-panel .repo{margin-top:12px;padding-top:8px;border-top:1px solid var(--edge)}
+#noteToolbar{position:sticky;top:0;z-index:3;background:var(--paper);padding:6px 0 1px;border-bottom:1px solid var(--edge)}
+#noteToolbar #formatBar{margin-top:5px}
+#atomInspector{position:sticky;bottom:6px;z-index:4;box-shadow:0 3px 14px #242a261c;max-height:54vh;max-height:54dvh;overflow:auto}
+#atomInput{max-height:32dvh}
+@media(min-width:761px){.side{position:sticky;top:12px;max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);overflow-y:auto;scrollbar-width:thin}}
+#promptShelf{min-width:0}.prompt-head,.prompt-row,.prompt-actions,.prompt-status{display:flex;align-items:center;justify-content:space-between;gap:.4rem}
+.prompt-head h3,.prompt-toggle{min-width:0}
+.prompt-head button,.prompt-item button,.prompt-status button{min-height:27px;padding:3px 7px;font-size:.77rem}
+#promptShelf .disclosure{display:inline-flex;align-items:center;gap:.45rem;min-width:0;border:0;background:transparent;padding-left:0;color:var(--ink);text-align:left}
+#toggleShelf{font:inherit}
+.disclosure:before{content:"";display:inline-block;width:6px;height:6px;border:solid var(--muted);border-width:0 1.5px 1.5px 0;transform:rotate(-45deg);flex:none;margin:0 2px}
+.disclosure[aria-expanded=true]:before{transform:rotate(45deg)}
+#promptList{margin-top:5px}.prompt-item{border-top:1px solid var(--edge);padding:5px 0}
+.prompt-toggle{flex:1}.prompt-toggle span{text-overflow:ellipsis;white-space:nowrap;overflow:hidden;font-size:.86rem}
+.prompt-copy{min-width:4.2em}.prompt-edit{display:grid;gap:7px;padding:5px 0}.prompt-edit label{display:grid;gap:2px;font:550 .77rem var(--sans);color:var(--muted)}
+.prompt-edit input,.prompt-edit textarea{width:100%;min-width:0;min-height:32px;padding:6px 8px;border:1px solid var(--edge);border-radius:4px;background:var(--paper);color:var(--ink);font:normal .88rem/1.45 var(--sans)}
+.prompt-edit textarea{max-height:40dvh;min-height:60px}
+.prompt-actions{justify-content:flex-start}.prompt-remove{margin-left:auto;color:var(--rust)}
+#promptEmpty,.prompt-status{margin-top:5px;color:var(--muted);font-size:.76rem}.prompt-status:has(#promptStatus:empty):has(button[hidden]){display:none}
+@media(max-width:760px){
+  .side{display:contents}#promptShelf{order:-1;width:100%;padding:0 0 8px}
+  .side>section{width:100%}
+  #noteToolbar #formatBar{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin}
+  #formatBar>*{flex:none}
+}
+@media(max-width:480px){
+  #noteToolbar .row{gap:3px}#noteToolbar .tools{gap:4px}
+  #noteToolbar .tools button{font-size:.78rem;min-height:30px;padding:3px 6px}
+  #auth summary{padding:4px 7px;font-size:.78rem}
+}
+
 </style><script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE" crossorigin="anonymous"></script></head>
 <body><main>
-<header class="mast"><div class="brand"><span class="book" aria-hidden="true"></span><h1>Daily Progress</h1></div><a class="repo" href="https://github.com/pyang6688/daily-progress" target="_blank" rel="noopener noreferrer">GitHub repository ↗</a></header>
+<header class="mast"><div class="brand"><span class="book" aria-hidden="true"></span><h1>Daily Progress</h1></div><details id="auth"><summary title="GitHub connection"><span class="connection-dot" aria-hidden="true"></span>GitHub connection</summary><div class="connection-panel"><p>Connect to save entries and prompt templates to your private <strong>daily-progress</strong> repository.</p><p><a href="https://github.com/settings/personal-access-tokens/new?name=Daily+Progress+Pages&amp;target_name=pyang6688&amp;contents=write" target="_blank" rel="noopener noreferrer">Create a fine-grained token ↗</a> for this repository with <strong>Contents: Read and write</strong>.</p>
+<label for="token" class="tokens">Repository token</label><input id="token" type="password" autocomplete="off" spellcheck="false"><label class="check"><input id="remember" type="checkbox" checked> Remember this device</label><div class="stack"><button id="connect" class="primary">Connect</button><button id="disconnect" hidden>Disconnect and forget device</button></div><p id="deviceStatus" role="status"></p><a class="repo" href="https://github.com/pyang6688/daily-progress" target="_blank" rel="noopener noreferrer">GitHub repository ↗</a></div></details></header>
 <div class="layout"><article class="sheet" aria-label="Journal entry">
 <div class="sheet-body"><div class="tabset" role="group" aria-label="Editor view"><button id="journalMode" aria-pressed="true">Journal</button><button id="rawMode" aria-pressed="false">Markdown</button></div>
 <div id="fields">
 <section class="field"><div class="row"><h3>Daily goals</h3><button id="addTask">+ Add task</button></div><div id="tasks"></div><textarea id="goals" rows="2" aria-label="Daily goals Markdown" hidden></textarea><p id="goalNotes" class="note-text"></p><button id="editGoalText" hidden>Edit goal text in Markdown</button></section>
-<section class="field" id="noteSection"><div class="row"><h3 id="notesLabel">Notes</h3><div class="tools"><button type="button" id="checkGrammar" title="Check common English grammar errors on this device">Check grammar</button><button type="button" id="addLatex">+ LaTeX</button><button id="addEquation">+ Equation</button><button id="addCode">+ Code</button></div></div>
+<section class="field" id="noteSection"><div id="noteToolbar"><div class="row"><h3 id="notesLabel">Notes</h3><div class="tools"><button type="button" id="checkGrammar" title="Check common English grammar errors on this device">Check grammar</button><button type="button" id="addLatex">+ LaTeX</button><button id="addEquation">+ Equation</button><button id="addCode">+ Code</button></div></div>
 <div id="formatBar" role="group" aria-label="Note formatting">
 <select id="noteFont" aria-label="Notes font" title="Notes font on this device"><option value="serif">Serif</option><option value="sans">Sans serif</option><option value="mono">Monospace</option></select>
 <select id="noteSize" aria-label="Notes text size" title="Notes text size on this device"><option value="compact">Small</option><option value="normal" selected>Regular</option><option value="large">Large</option></select>
@@ -63,18 +103,38 @@
 <button type="button" class="glyph" data-command="italic" aria-label="Italic" aria-pressed="false" title="Italic (⌘/Ctrl+I)"><i>I</i></button>
 <button type="button" class="glyph" data-command="underline" aria-label="Underline" aria-pressed="false" title="Underline (⌘/Ctrl+U)"><u>U</u></button>
 <button type="button" class="glyph" data-command="strikeThrough" aria-label="Strikethrough" aria-pressed="false" title="Strikethrough"><s>S</s></button>
-<button type="button" data-command="insertHorizontalRule" title="Insert a horizontal divider">Divider</button></div>
+<button type="button" data-command="insertHorizontalRule" title="Insert a horizontal divider">Divider</button></div><div id="grammarPanel" hidden><span id="grammarHelp" role="status"></span><button type="button" id="undoGrammar" hidden>Undo</button></div></div>
 <div id="note" class="note-editor" contenteditable="true" role="textbox" aria-labelledby="notesLabel" aria-multiline="true" spellcheck="true"></div>
-<div id="grammarPanel" hidden><span id="grammarHelp" role="status"></span><button type="button" id="undoGrammar" hidden>Undo</button></div>
 <div id="atomInspector" contenteditable="false" hidden><div class="row"><label for="atomInput" id="atomLabel">LaTeX</label><label id="langRow">Language <input id="atomLanguage" autocomplete="off" spellcheck="false"></label></div><textarea id="atomInput" rows="3" spellcheck="false"></textarea><div class="tools"><button id="finishAtom" class="primary">Done</button><button id="textBeforeAtom" type="button">Text before</button><button id="textAfterAtom" type="button">Text after</button><button id="removeAtom">Remove</button></div></div></section></div>
 <div id="rawPane" hidden><label class="raw-label" for="entry">Entry Markdown</label><textarea id="entry" spellcheck="false" aria-describedby="status"></textarea></div></div>
 <section class="carry" aria-labelledby="carryTitle"><div class="row"><h3 id="carryTitle">Unfinished from earlier days</h3><button id="refreshTasks">Refresh</button></div><div id="backlog"></div><p id="backlogState" role="status"></p><p id="taskUpdate" role="status"></p></section><footer class="sheet-foot"><div class="actions"><p id="status" role="status"></p><button id="retry">Sync now</button></div><p id="err" role="alert"></p><div id="conflict" hidden><p>The repository has a different version. Copy your draft if you want to keep both.</p><button id="useRemote">Use repository version</button> <button id="useLocal">Keep my draft</button></div></footer></article>
-<aside class="side"><section aria-label="Journal calendar"><h3>Calendar</h3><div class="month-nav"><strong id="calendarMonth"></strong><div class="date-nav"><button id="previousMonth" aria-label="Previous month">‹</button><button id="nextMonth" aria-label="Next month">›</button></div></div><div id="calendar" class="cal"></div><div class="datejump"><label for="date" class="sr">Entry date</label><input id="date" type="date"><button id="todayButton">Today</button></div></section>
+<aside class="side"><section id="promptShelf" aria-labelledby="promptHeading">
+  <div class="prompt-head">
+    <h3 id="promptHeading"><button id="toggleShelf" class="disclosure" type="button" aria-expanded="true" aria-controls="promptContents">Prompt templates</button></h3>
+    <button id="addPrompt" type="button" aria-label="Add prompt template">+ Add</button>
+  </div>
+  <div id="promptContents">
+    <p id="promptEmpty">No saved prompts yet.</p><div id="promptList"></div>
+    <div class="prompt-status"><span id="promptStatus" role="status"></span><button id="retryPrompts" type="button" hidden>Retry sync</button></div>
+  </div>
+</section>
+<template id="promptTemplate">
+  <div class="prompt-item">
+    <div class="prompt-row">
+      <button class="disclosure prompt-toggle" type="button" aria-expanded="false"><span></span></button>
+      <button class="prompt-copy" type="button">Copy</button>
+    </div>
+    <div class="prompt-edit" hidden>
+      <label>Title<input class="prompt-title" type="text" placeholder="Prompt title" autocomplete="off"></label>
+      <label>Prompt text<textarea class="prompt-text" rows="6" placeholder="Write or paste your prompt…"></textarea></label>
+      <div class="prompt-actions"><button class="prompt-done" type="button">Done</button><button class="prompt-remove" type="button">Remove</button></div>
+    </div>
+  </div>
+</template>
+<section aria-label="Journal calendar"><h3>Calendar</h3><div class="month-nav"><strong id="calendarMonth"></strong><div class="date-nav"><button id="previousMonth" aria-label="Previous month">‹</button><button id="nextMonth" aria-label="Next month">›</button></div></div><div id="calendar" class="cal"></div><div class="datejump"><label for="date" class="sr">Entry date</label><input id="date" type="date"><button id="todayButton">Today</button></div></section>
 <section aria-labelledby="researchHeading"><div class="research-heading"><h3 id="researchHeading">Yesterday’s research</h3><button type="button" id="researchRefresh" aria-label="Refresh yesterday’s research">Refresh</button></div>
 <p id="researchDate"></p><p id="researchTopics" hidden></p><ul id="researchPapers"></ul><p id="researchState" role="status"></p><a id="researchSource" target="_blank" rel="noopener noreferrer">Hugging Face Daily Papers ↗</a></section>
-<details id="auth"><summary>GitHub connection</summary><p>Connect to save entries to your private <strong>daily-progress</strong> repository.</p><p><a href="https://github.com/settings/personal-access-tokens/new?name=Daily+Progress+Pages&amp;target_name=pyang6688&amp;contents=write" target="_blank" rel="noopener noreferrer">Create a fine-grained token ↗</a> for this repository with <strong>Contents: Read and write</strong>.</p>
-<label for="token" class="tokens">Repository token</label><input id="token" type="password" autocomplete="off" spellcheck="false"><label class="check"><input id="remember" type="checkbox" checked> Remember this device</label><div class="stack"><button id="connect" class="primary">Connect</button><button id="disconnect" hidden>Disconnect and forget device</button></div><p id="deviceStatus" role="status"></p></details>
-<details><summary>Entry history</summary><p>Open a saved date here. Issue-based entries open on GitHub.</p><ul id="history"></ul></details></aside></div></main>
+</aside></div></main>
 <script>
 'use strict';
 const el = id => document.getElementById(id);
@@ -115,13 +175,20 @@ async function api(path,options={}){
 function apiError(r){return Error('GitHub '+r.status+(r.status===401?' · Your token is invalid or expired.':r.status===403||r.status===404?' · Check the repository and Contents permissions.':' · Please try again.'))}
 const pathFor=d=>'/contents/entries/'+d+'.md';
 function encode(t){return btoa(Array.from(new TextEncoder().encode(t),b=>String.fromCharCode(b)).join(''))}
-async function remote(d){
-  const r=await api(pathFor(d)+'?ref=main');
+async function readRepoText(path,label){
+  const r=await api(path+'?ref=main');
   if(r.status===404)return {text:null,sha:null};
   if(!r.ok)throw apiError(r);
-  const f=await r.json();if(f.encoding!=='base64')throw Error('This entry is too large to open here. Open it on GitHub.');
+  const f=await r.json();
+  if(f.encoding==='none'&&f.sha){
+    const raw=await api('/git/blobs/'+f.sha,{headers:{Accept:'application/vnd.github.raw+json'}});
+    if(!raw.ok)throw apiError(raw);
+    return {text:await raw.text(),sha:f.sha};
+  }
+  if(f.encoding!=='base64')throw Error('This '+label+' is too large to open here. Open it on GitHub.');
   return {text:new TextDecoder().decode(Uint8Array.from(atob(f.content),c=>c.charCodeAt(0))),sha:f.sha};
 }
+function remote(d){return readRepoText(pathFor(d),'entry')}
 function reconcile(d,r){
   const s=state(d);s.loaded=true;
   if(s.dirty && r.text!==s.base && r.text!==s.text){s.remote=r;notice(d,'Local draft kept.','This entry was also edited on GitHub.');return false}
@@ -148,7 +215,7 @@ async function sync(d){
     if(!res.ok){if(res.status===409||res.status===422){const latest=await remote(d);if(id!==session||!reconcile(d,latest))return}throw apiError(res)}
     const result=await res.json();if(id!==session)return;
     s.base=sent;s.sha=result.content.sha;s.dirty=s.text!==sent;persist(d);repeat=s.dirty;cacheTasks(d+'.md',s.sha,sent);
-    notice(d,'Saved to GitHub · '+new Date().toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}));if(!r.sha)listHistory();drawBacklog();
+    notice(d,'Saved to GitHub · '+new Date().toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}));if(!r.sha)refreshTaskArchive();drawBacklog();
   }catch(e){if(id===session)notice(d,'Changes haven’t synced yet.',e.message)}
   finally{
     saving=false;
@@ -164,19 +231,12 @@ function openDay(d){
   notice(d,s.dirty?'Local draft · awaiting sync.':token?'Loading entry…':'Draft on this device. Connect GitHub to sync.');
   if(token)sync(d);
 }
-async function listHistory(){
+async function refreshTaskArchive(){
   const id=session,scan=++scanNumber;
   try{
     const files=await entryFiles();if(id!==session||scan!==scanNumber)return;
-    const ul=el('history');ul.replaceChildren();
-    for(const f of files.filter(x=>/^\d{4}-\d{2}-\d{2}(?:-\d+)?\.md$/.test(x.name)).sort((a,b)=>b.name.localeCompare(a.name))){
-      const li=document.createElement('li'), a=document.createElement('a'),d=f.name.slice(0,10);a.textContent=f.name;
-      if(f.name===d+'.md'){a.href='#';a.onclick=e=>{e.preventDefault();switchDay(d)}}
-      else {a.href='https://github.com/pyang6688/daily-progress/blob/main/entries/'+f.name;a.target='_blank';a.rel='noopener noreferrer'}
-      li.append(a);ul.append(li);
-    }
     await loadArchive(files,id,scan);
-  }catch(error){if(id===session && scan===scanNumber){historyMessage='Could not load all repository tasks. '+error.message;drawBacklog()}}
+  }catch(error){if(id===session && scan===scanNumber){archiveStatus='Could not load all repository tasks. '+error.message;drawBacklog()}}
 }
 let selected=current();
 function switchDay(d){
@@ -187,7 +247,14 @@ function switchDay(d){
 }
 el('date').onchange=e=>switchDay(e.target.value);
 el('entry').oninput=()=>{const d=current(),s=state(d);s.text=el('entry').value;if(preferredMode==='markdown'||el('fields').hidden)renderEditor();s.dirty=true;const ok=persist(d);notice(d,token?'Saving changes…':'Draft on this device. Connect GitHub to sync.',ok?'':'This browser could not save your draft.');schedule(d)};
-el('retry').onclick=()=>{if(!token){el('auth').open=true;el('token').focus();return}sync(current())};
+function openConnection(){el('auth').open=true;el('token').focus()}
+el('retry').onclick=()=>{if(token)sync(current());else openConnection()};
+document.addEventListener('pointerdown',e=>{
+  if(el('auth').open&&!el('auth').contains(e.target))el('auth').open=false;
+});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&el('auth').open){el('auth').open=false;el('auth').querySelector('summary').focus()}
+});
 let dbPromise;
 function deviceStore(){
   if(!dbPromise) dbPromise=new Promise((resolve,reject)=>{
@@ -240,18 +307,18 @@ async function connect(candidate,restoring=false){
       }catch{el('deviceStatus').textContent='Device settings could not be saved. You are connected for this session.'}
     }else el('deviceStatus').textContent='Reconnected on this device.';
     if(id!==session)return;
-    token=candidate;note.querySelectorAll('.note-image').forEach(n=>showImage(n.querySelector('.figure-preview'),atoms.get(n).name));el('auth').open=false;el('disconnect').hidden=false;
+    token=candidate;el('auth').dataset.connected='true';note.querySelectorAll('.note-image').forEach(n=>showImage(n.querySelector('.figure-preview'),atoms.get(n).name));el('auth').open=false;el('disconnect').hidden=false;
     try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k?.startsWith(draftKey(''))&&/^\d{4}-\d{2}-\d{2}$/.test(k.slice(draftKey('').length))&&stored(k)?.dirty)pendingDays.add(k.slice(draftKey('').length))}}catch{}
-    pendingDays.delete(current());listHistory();sync(current());
+    pendingDays.delete(current());refreshTaskArchive();sync(current());promptShelf.sync();
   }catch(e){
     if(id!==session)return;
     if(restoring && invalid)await deviceRecord('forget').catch(()=>{});
-    el('auth').open=true;notice(current(),'Connection failed.',e.message);
+    el('deviceStatus').textContent=e.message;el('auth').open=true;notice(current(),'Connection failed.',e.message);
   }finally{if(id===session)el('connect').disabled=false}
 }
 el('connect').onclick=()=>{const candidate=el('token').value.trim();el('token').value='';connect(candidate)};
 el('disconnect').onclick=async()=>{
-  token='';session++;clearTimeout(timer);pendingDays.clear();el('history').replaceChildren();archive.clear();historyMessage='';drawBacklog();
+  token='';session++;delete el('auth').dataset.connected;promptShelf.disconnected();clearTimeout(timer);pendingDays.clear();archive.clear();archiveStatus='';drawBacklog();
   try{
     await deviceRecord('forget');el('disconnect').hidden=true;el('deviceStatus').textContent='Saved token removed from this device.';notice(current(),'Disconnected from GitHub.');
   }catch{el('deviceStatus').textContent='Disconnected. Clear this site’s browser data to remove the saved token.'}
@@ -341,7 +408,7 @@ el('previousMonth').onclick=()=>{calendarView.setMonth(calendarView.getMonth()-1
 el('nextMonth').onclick=()=>{calendarView.setMonth(calendarView.getMonth()+1);drawCalendar()};
 
 const archive=new Map(), busyFiles=new Set();
-let scanNumber=0,historyMessage='';
+let scanNumber=0,archiveStatus='';
 function element(tag,text){const node=document.createElement(tag);if(text!==undefined)node.textContent=text;return node}
 function action(label,fn){const b=element('button',label);b.type='button';b.onclick=fn;return b}
 function intervals(source){
@@ -854,8 +921,10 @@ function openInspector(node,selectPlaceholder=false){
   el('atomInput').rows=a.kind==='passage'?10:3;
   el('atomInput').placeholder=a.kind==='passage'?'Paste prose and equations, e.g. Let $x$ be a real number.':'';
   el('langRow').hidden=a.kind!=='code';
-  el('atomLanguage').value=a.lang||'';const input=el('atomInput');input.value=a.body;input.focus();
+  el('atomLanguage').value=a.lang||'';const input=el('atomInput');input.value=a.body;input.focus({preventScroll:true});
   if(selectPlaceholder)input.select();else input.setSelectionRange(input.value.length,input.value.length);
+  const rect=input.getBoundingClientRect();
+  if(rect.bottom<=0||rect.top>=document.documentElement.clientHeight)panel.scrollIntoView({block:'nearest'});
 }
 function insertAtom(kind){
   let r=selectionInNote()||rememberedRange;
@@ -937,7 +1006,7 @@ async function loadArchive(files,id,scan){
   const relevant=files.filter(f=>filenamePattern.test(f.name)),names=new Set(relevant.map(f=>f.name));
   for(const name of archive.keys())if(!names.has(name))archive.delete(name);
   let offset=0,failed=0;
-  historyMessage='Loading past tasks…';drawBacklog();
+  archiveStatus='Loading past tasks…';drawBacklog();
   async function worker(){
     while(offset<relevant.length && id===session && scan===scanNumber){
       const f=relevant[offset++],cached=stored(archiveKey(f.name)),startingRecord=archive.get(f.name);
@@ -952,7 +1021,7 @@ async function loadArchive(files,id,scan){
     }
   }
   await Promise.all([worker(),worker(),worker()]);if(id!==session||scan!==scanNumber)return;
-  historyMessage=failed?'Some entries could not load. Use Refresh to retry.':'';drawBacklog();
+  archiveStatus=failed?'Some entries could not load. Use Refresh to retry.':'';drawBacklog();
 }
 function cacheTasks(name,sha,text){
   const record={sha,tasks:scanTasks(text).filter(t=>!t.done&&t.name.trim())};
@@ -981,7 +1050,7 @@ function drawBacklog(){
       check.onchange=()=>completePast(name,t,record);row.append(check,caption,date);root.append(row);count++;
     }
   }
-  el('backlogState').textContent=historyMessage||(!token?(count?'Showing drafts on this device.':'Connect GitHub to include tasks from all past entries.'):(count?'':'No unfinished tasks before this date.'));
+  el('backlogState').textContent=archiveStatus||(!token?(count?'Showing drafts on this device.':'Connect GitHub to include tasks from all past entries.'):(count?'':'No unfinished tasks before this date.'));
 }
 function checkedText(src,t){
   const actual=scanTasks(src).find(x=>x.at===t.at&&x.name===t.name);
@@ -1013,7 +1082,7 @@ async function completePast(name,t,record){
   }catch(e){el('taskUpdate').textContent=e.message}
   finally{busyFiles.delete(name);drawBacklog()}
 }
-el('refreshTasks').onclick=()=>{if(token)listHistory();else{drawBacklog();el('auth').open=true}};
+el('refreshTasks').onclick=()=>{if(token)refreshTaskArchive();else{drawBacklog();openConnection()}};
 
 let grammarUndo=null;
 
@@ -1097,6 +1166,189 @@ el('undoGrammar').onclick=()=>{
   closeInspector(false);loadNote(original);commitJournal();
   closeGrammar();grammarStatus('Grammar corrections undone.');
 };
+
+// Templates are shared across journal dates. A separate local record per template
+// lets two tabs edit different templates without replacing each other's drafts.
+const promptShelf=(()=>{
+  const prefix='daily-progress-prompt-v1:',openKey='daily-progress-prompt-shelf-open';
+  const path='/contents/prompts/templates.json',records=new Map(),rows=new Map();
+  const list=el('promptList'),toggle=el('toggleShelf'),contents=el('promptContents'),status=el('promptStatus'),retry=el('retryPrompts');
+  let editing=null,timer,busy=false,again=false,storageOK=true;
+  const valid=value=>value&&typeof value.title==='string'&&typeof value.text==='string';
+  const equal=(a,b)=>a===b||!!(a&&b&&a.title===b.title&&a.text===b.text);
+  const dirty=()=>Array.from(records.values()).some(r=>!equal(r.base,r.value));
+  function decodeRecord(raw){
+    if(raw===null)return null;
+    const r=JSON.parse(raw);
+    if(!r||(r.base!==null&&!valid(r.base))||(r.value!==null&&!valid(r.value)))throw Error('Invalid template record.');
+    return r;
+  }
+  function record(id,base,value){
+    const prior=records.get(id);
+    if(prior&&equal(prior.base,base)&&equal(prior.value,value))return;
+    if(!base&&!value){if(!prior)return;records.delete(id)}
+    else records.set(id,{base,value});
+    try{
+      if(records.has(id))localStorage.setItem(prefix+id,JSON.stringify({base,value}));
+      else localStorage.removeItem(prefix+id);
+    }catch{storageOK=false}
+  }
+  try{
+    for(let i=0;i<localStorage.length;i++){
+      const key=localStorage.key(i);
+      if(key?.startsWith(prefix)){
+        const r=decodeRecord(localStorage.getItem(key));if(r)records.set(key.slice(prefix.length),r);
+      }
+    }
+  }catch{storageOK=false}
+  function message(text,failed=false){
+    status.textContent=text;retry.hidden=!failed||!token;
+  }
+  function draftStatus(){
+    message(storageOK?(token?'Saving to GitHub…':'Saved on this device. Connect GitHub to sync.'):'Device storage unavailable. '+(token?'GitHub sync pending.':'Connect GitHub to save.'));
+  }
+  function setShelf(open,remember=true){
+    contents.hidden=!open;toggle.setAttribute('aria-expanded',String(open));
+    if(remember)try{localStorage.setItem(openKey,String(open))}catch{}
+  }
+  let initialOpen=!matchMedia('(max-width:760px)').matches;
+  try{const pref=localStorage.getItem(openKey);if(pref!==null)initialOpen=pref==='true'}catch{}
+  setShelf(initialOpen,false);toggle.onclick=()=>setShelf(contents.hidden);
+  function changed(id,value){
+    record(id,records.get(id)?.base||null,value);render();draftStatus();schedule();
+  }
+  function focusTitle(id){
+    const input=rows.get(id).querySelector('.prompt-title');input.focus();input.select();
+  }
+  async function copy(id,button){
+    const value=records.get(id)?.value;if(!value?.text)return;
+    let copied=false;
+    try{await navigator.clipboard.writeText(value.text);copied=true}catch{
+      const field=element('textarea');field.value=value.text;field.style.cssText='position:fixed;top:0;left:-10000px';
+      document.body.append(field);field.select();
+      try{copied=document.execCommand('copy')}catch{}finally{field.remove();button.focus({preventScroll:true})}
+    }
+    if(!copied){
+      editing=id;render();const field=rows.get(id).querySelector('.prompt-text');field.focus();field.select();
+      message('Press Ctrl+C or ⌘C to copy the selected prompt.');return;
+    }
+    button.textContent='Copied';button.setAttribute('aria-label','Prompt copied');
+    clearTimeout(button.copyTimer);button.copyTimer=setTimeout(()=>{
+      button.textContent='Copy';const current=records.get(id)?.value;
+      if(current)button.setAttribute('aria-label','Copy '+(current.title.trim()||'untitled prompt'));
+    },1400);
+  }
+  function makeRow(id){
+    const row=el('promptTemplate').content.firstElementChild.cloneNode(true);
+    const header=row.querySelector('.prompt-toggle'),editor=row.querySelector('.prompt-edit');
+    const title=row.querySelector('.prompt-title'),text=row.querySelector('.prompt-text'),copyButton=row.querySelector('.prompt-copy');
+    editor.id='prompt-editor-'+id;header.setAttribute('aria-controls',editor.id);
+    header.onclick=()=>{editing=editing===id?null:id;render()};
+    row.querySelector('.prompt-done').onclick=()=>{editing=null;render();header.focus({preventScroll:true})};
+    copyButton.onclick=()=>copy(id,copyButton);
+    title.oninput=text.oninput=()=>changed(id,{title:title.value,text:text.value});
+    row.querySelector('.prompt-remove').onclick=()=>{
+      const item=records.get(id)?.value;if(!item)return;
+      if((item.title||item.text)&&!confirm('Remove “'+(item.title.trim()||'Untitled prompt')+'” from your saved prompts?'))return;
+      editing=null;changed(id,null);el('addPrompt').focus({preventScroll:true});
+    };
+    return row;
+  }
+  function render(){
+    for(const [id,row] of rows)if(!records.get(id)?.value){row.remove();rows.delete(id);if(editing===id)editing=null}
+    for(const [id,{value}] of records){
+      if(!value)continue;
+      let row=rows.get(id);if(!row){row=makeRow(id);rows.set(id,row);list.append(row)}
+      const name=value.title.trim()||'Untitled prompt',header=row.querySelector('.prompt-toggle'),copyButton=row.querySelector('.prompt-copy');
+      header.firstElementChild.textContent=name;header.title=name;header.setAttribute('aria-expanded',String(editing===id));
+      row.querySelector('.prompt-edit').hidden=editing!==id;
+      for(const [selector,field] of [['.prompt-title','title'],['.prompt-text','text']]){
+        const input=row.querySelector(selector);if(input.value!==value[field])input.value=value[field];
+      }
+      copyButton.disabled=!value.text;
+      if(copyButton.textContent==='Copy')copyButton.setAttribute('aria-label','Copy '+name);
+    }
+    el('promptEmpty').hidden=rows.size>0;
+  }
+  el('addPrompt').onclick=()=>{
+    const id=crypto.randomUUID();setShelf(true);editing=id;changed(id,{title:'',text:''});focusTitle(id);
+  };
+  function parseFile(text){
+    const result=new Map();if(text===null)return result;
+    const data=JSON.parse(text);
+    if(data?.version!==1||!Array.isArray(data.templates))throw Error('Unrecognized prompt file format.');
+    for(const item of data.templates){
+      if(!valid(item)||typeof item.id!=='string'||!item.id||result.has(item.id))throw Error('Unrecognized template in the prompt file.');
+      result.set(item.id,{title:item.title,text:item.text});
+    }
+    return result;
+  }
+  function merge(remote,sha){
+    let keptBoth=false;
+    for(const id of new Set([...records.keys(),...remote.keys()])){
+      const {base,value}=records.get(id)||{base:null,value:null},other=remote.get(id)||null;
+      if(equal(base,value)||equal(value,other)){record(id,other,other);continue}
+      if(equal(base,other))continue;
+      // Prefer the surviving edit when deletion and editing overlap.
+      if(!value||!other){record(id,other,value||other);continue}
+      const conflict=['title','text'].some(k=>value[k]!==other[k]&&value[k]!==base?.[k]&&other[k]!==base?.[k]);
+      if(conflict){
+        const copyId=id+'-'+sha;
+        if(!records.has(copyId)&&!remote.has(copyId))record(copyId,null,{title:(other.title.trim()||'Untitled prompt')+' (GitHub copy)',text:other.text});
+        record(id,other,value);keptBoth=true;
+      }else{
+        record(id,other,{title:value.title===base?.title?other.title:value.title,text:value.text===base?.text?other.text:value.text});
+      }
+    }
+    return keptBoth;
+  }
+  async function sync(){
+    if(!token)return;
+    if(busy){again=true;return}
+    clearTimeout(timer);busy=true;const sessionId=session;
+    let keptBoth=false;
+    try{
+      for(let attempt=0;attempt<3;attempt++){
+        const file=await readRepoText(path,'prompt file');if(sessionId!==session)return;
+        keptBoth=merge(parseFile(file.text),file.sha)||keptBoth;render();
+        if(!dirty()){message(rows.size?'Up to date with GitHub.':'');return}
+        const sent=new Map(Array.from(records,([id,r])=>[id,r.value]));
+        const templates=Array.from(sent,([id,v])=>v&&{id,...v}).filter(Boolean);
+        const content=encode(JSON.stringify({version:1,templates},null,2)+'\n');
+        const w=await api(path,{method:'PUT',body:JSON.stringify({branch:'main',message:'Update prompt templates',content,...(file.sha?{sha:file.sha}:{})})});
+        if(sessionId!==session)return;
+        if((w.status===409||w.status===422)&&attempt<2)continue;
+        if(!w.ok)throw apiError(w);
+        // Inputs may have changed while the write was in flight.
+        for(const [id,value] of sent)record(id,value,records.get(id)?.value||null);
+        if(dirty()){again=true;draftStatus()}
+        else message(keptBoth?'Saved both versions of a conflicting template.':'Saved to GitHub.');
+        return;
+      }
+    }catch(e){
+      if(sessionId===session)message('Prompt sync failed. '+e.message,true);
+    }finally{
+      busy=false;
+      if(again){again=false;schedule()}
+    }
+  }
+  function schedule(){
+    clearTimeout(timer);if(token)timer=setTimeout(sync,1200);
+  }
+  function disconnected(){clearTimeout(timer);again=false;if(dirty())draftStatus();else message(rows.size?'Saved on this device.':'')}
+  window.addEventListener('storage',e=>{
+    if(!e.key?.startsWith(prefix))return;
+    const id=e.key.slice(prefix.length);
+    try{
+      const r=decodeRecord(localStorage.getItem(e.key));if(r)records.set(id,r);else records.delete(id);
+      render();if(dirty())schedule();
+    }catch{message('Could not read a saved prompt from this device.')}
+  });
+  window.addEventListener('online',sync);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden||dirty())sync()});
+  retry.onclick=sync;render();if(dirty()||!storageOK)draftStatus();
+  return {sync,disconnected};
+})();
 
 openDay(selected);
 restore();
