@@ -18,16 +18,21 @@
 .note-editor{min-height:240px;margin:10px 0 0;padding:12px 4px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.85;border-block:1px solid var(--edge);outline-offset:4px}
 .note-editor:focus-visible{outline:2px solid var(--rust)}
 .note-editor:empty:before{content:"Write a note or paste a screenshot…";color:var(--muted);pointer-events:none}
-.note-math{display:inline-block;vertical-align:baseline;max-width:100%;cursor:pointer;color:var(--ink);border-radius:3px}
-.note-math:hover,.note-math:focus{background:var(--rust-soft)}
-.display-math{display:block;text-align:center;overflow-x:auto}
+.note-math,.note-passage{grid-template-columns:minmax(0,1fr) auto;column-gap:.35rem}
+.note-math{display:inline-grid;align-items:baseline;vertical-align:baseline;max-width:100%;color:var(--ink)}
+.note-math>.tex-preview{min-width:0;overflow-x:auto}
+.display-math{display:grid;align-items:start;text-align:center}
+.tex-edit{align-self:baseline;min-height:24px;padding:2px 6px;font:500 .74rem/1.2 var(--sans);color:var(--muted);background:transparent;white-space:nowrap;user-select:none}
+.note-passage>.tex-edit,.display-math>.tex-edit{align-self:start}
+.tex-edit:hover,.tex-edit:focus-visible{color:var(--rust);border-color:var(--rust)}
+@media(pointer:coarse){.tex-edit{min-height:30px;min-width:34px}}
 .note-code{display:block;background:#f0f0e8;border-left:3px solid var(--edge);border-radius:3px;padding:8px 14px;margin:5px 0;white-space:pre;overflow-x:auto;cursor:pointer}
 .note-code small{display:block;color:var(--muted);font:600 .75rem var(--sans);margin-bottom:3px}
 .note-code code{font:.92rem/1.6 ui-monospace,Consolas,monospace;color:#293633}
 .note-code .keyword{color:#743b72}.note-code .string{color:#31694c}.note-code .comment{color:#62695c;font-style:italic}.note-code .numeric{color:#93412b}
 #atomInspector{display:block;margin:8px 0;padding:10px 12px;border:1px solid var(--edge);border-radius:6px;background:#f4f2e9;white-space:normal;line-height:1.4}
 #atomInspector label{font:600 .85rem var(--sans)}#atomInspector textarea{margin:6px 0;padding:8px;border:1px solid var(--edge);background:var(--paper);font:.94rem/1.5 ui-monospace,monospace}#atomLanguage{width:8rem}#atomInspector button{min-height:28px}
-.note-passage{display:block;margin:.5em 0;padding:.65em .9em;border-left:2px solid var(--edge);white-space:normal;overflow-wrap:anywhere;cursor:pointer}.note-passage:focus-visible{outline:2px solid var(--rust)}.note-passage :is(h3,h4,h5){margin:.45em 0;font-family:var(--serif)}.passage-display{display:block;overflow-x:auto;text-align:center;margin:.45em 0}.passage-break{display:block;height:.65em}.passage-error{color:var(--rust);font-family:monospace}.note-passage:empty::before{content:"LaTeX passage";color:var(--muted)}
+.note-passage{display:grid;align-items:start;margin:.5em 0;padding:.65em .9em;border-left:2px solid var(--edge);white-space:normal;overflow-wrap:anywhere}.note-passage>.tex-preview{min-width:0}.note-passage :is(h3,h4,h5){margin:.45em 0;font-family:var(--serif)}.passage-display{display:block;overflow-x:auto;text-align:center;margin:.45em 0}.passage-break{display:block;height:.65em}.passage-error{color:var(--rust);font-family:monospace}.note-passage>.tex-preview:empty::before{content:"LaTeX passage";color:var(--muted)}
 .note-editor{font:1.075rem/1.8 var(--sans)}.note-editor .katex{font-size:var(--equation-size,1em)}.note-editor[data-math-size=small]{--equation-size:.85em}.note-editor[data-math-size=large]{--equation-size:1.2em}.note-editor[data-math-size=larger]{--equation-size:1.4em}.note-editor .katex-display{margin:.45em 0}.note-passage :is(h3,h4,h5){font-weight:normal}.note-image{display:block;max-width:100%;margin:.55em 0}.note-image img{display:block;max-width:100%;height:auto}
 .figure-frame{position:relative;display:block;width:fit-content;max-width:100%}
 .figure-frame[data-sized] img{width:100%}.figure-frame .figure-preview{display:block}
@@ -650,18 +655,21 @@ function renderPassage(root,source,depth=0){
   plain(source.slice(pos));
 }
 function paintAtom(node){
-  const a=atoms.get(node);node.replaceChildren();
-  if(a.kind==='passage'){
-    node.className='note-passage';node.setAttribute('aria-label','Edit LaTeX passage');
-    renderPassage(node,a.body);return;
+  const a=atoms.get(node);
+  if(a.kind==='code'){
+    node.replaceChildren(element('small',a.lang||'Code'),codeView(a.body||' '));return;
   }
-  node.className=a.kind==='code'?'note-code':a.block||a.body.includes('\n')?'note-math display-math':'note-math';
-  node.setAttribute('aria-label',a.kind==='code'?'Edit code block':'Edit equation');
-  if(a.kind==='code'){const tag=element('small',a.lang||'Code');node.append(tag,codeView(a.body||' '));return}
-  node.removeAttribute('title');
-  if(!a.body||!window.katex){node.textContent=a.body||'Equation';return}
-  try{window.katex.render(a.body,node,{output:'htmlAndMathml',displayMode:a.block||a.body.includes('\n'),throwOnError:true,trust:false})}
-  catch{node.textContent=a.body;node.title='Check the LaTeX syntax'}
+  // Repaint only the preview so the Edit button stays in place while typing.
+  const preview=node.querySelector('.tex-preview');
+  if(a.kind==='passage'){
+    preview.replaceChildren();renderPassage(preview,a.body);return;
+  }
+  const display=a.block||a.body.includes('\n');
+  node.classList.toggle('display-math',display);
+  preview.removeAttribute('title');
+  if(!a.body||!window.katex){preview.textContent=a.body||'Equation';return}
+  try{window.katex.render(a.body,preview,{output:'htmlAndMathml',displayMode:display,throwOnError:true,trust:false})}
+  catch{preview.textContent=a.body;preview.title='Check the LaTeX syntax'}
 }
 // A block marked contenteditable=false needs a real text position on either side.
 // The zero-width character belongs only to the editor and is omitted on save.
@@ -761,17 +769,29 @@ function imageNode(a){
 
 function atom(a){
   if(a.kind==='image')return imageNode(a);
-  const n=element('span');n.contentEditable='false';
-  n.tabIndex=0;n.setAttribute('role','button');atoms.set(n,a);paintAtom(n);
-  n.onclick=()=>openInspector(n);
-  n.onkeydown=e=>{
-    if(e.target!==n||e.isComposing||e.altKey||e.metaKey||e.ctrlKey||e.shiftKey)return;
-    if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();openInspector(n)}
+  const node=element('span');node.contentEditable='false';atoms.set(node,a);
+  let control;
+  if(a.kind==='code'){
+    node.className='note-code';node.tabIndex=0;node.setAttribute('role','button');
+    node.setAttribute('aria-label','Edit code block');control=node;
+  }else{
+    const passage=a.kind==='passage';
+    node.className=passage?'note-passage':'note-math';
+    const preview=element('span');preview.className='tex-preview';
+    control=element('button','Edit');control.className='tex-edit';control.type='button';
+    control.setAttribute('aria-label',passage?'Edit LaTeX passage':'Edit equation');
+    control.setAttribute('aria-controls','atomInspector');node.append(preview,control);
+  }
+  paintAtom(node);
+  control.onclick=()=>openInspector(node);
+  control.onkeydown=e=>{
+    if(e.target!==control||e.isComposing||e.altKey||e.metaKey||e.ctrlKey||e.shiftKey)return;
+    if(control===node&&(e.key==='Enter'||e.key===' ')){e.preventDefault();e.stopPropagation();openInspector(node)}
     if(e.key==='ArrowUp'||e.key==='ArrowDown'){
-      e.preventDefault();e.stopPropagation();closeInspector(false);writeBesideAtom(n,e.key==='ArrowDown');
+      e.preventDefault();e.stopPropagation();closeInspector(false);writeBesideAtom(node,e.key==='ArrowDown');
     }
   };
-  return n;
+  return node;
 }
 const markNames={b:'bold',strong:'bold',i:'italic',em:'italic',u:'underline',ins:'underline',s:'strikeThrough',strike:'strikeThrough',del:'strikeThrough'};
 const markTags={bold:'strong',italic:'em',underline:'ins',strikeThrough:'del'};
@@ -943,7 +963,7 @@ el('textBeforeAtom').onclick=()=>closeInspector(true,false);
 el('textAfterAtom').onclick=()=>closeInspector(true,true);
 el('removeAtom').onclick=()=>{const n=editingAtom;if(!n)return;closeInspector(true);n.remove();commitJournal()};
 el('atomInspector').onkeydown=e=>{if(e.key==='Escape'||((e.ctrlKey||e.metaKey)&&e.key==='Enter')){e.preventDefault();closeInspector(true)}};
-note.addEventListener('pointerdown',e=>{if(!el('atomInspector').contains(e.target)&&!e.target.closest('[role=button]'))closeInspector(false)});
+note.addEventListener('pointerdown',e=>{if(!el('atomInspector').contains(e.target)&&!e.target.closest('[role=button],.tex-edit'))closeInspector(false)});
 note.addEventListener('keydown',e=>{
   if(e.defaultPrevented||e.isComposing||e.shiftKey||e.ctrlKey||e.metaKey||e.altKey)return;
   if(e.key!=='ArrowUp'&&e.key!=='ArrowDown')return;
