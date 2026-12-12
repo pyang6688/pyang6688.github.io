@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js; style-src 'unsafe-inline' https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css; font-src https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/fonts/; connect-src https://api.github.com https://api.fxtwitter.com/2/ https://raw.githubusercontent.com/theodoruszq/x-digest/main/content/ https://raw.githubusercontent.com/AIDASLab/AIDAS-Paper-Digest/main/papers/twitter-feed.json; form-action 'none'; base-uri 'none'; img-src blob:">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js; style-src 'unsafe-inline' https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css; font-src https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/fonts/; connect-src https://api.github.com https://api.fxtwitter.com/2/ https://huggingface.co/api/papers/ https://raw.githubusercontent.com/nihalnihalani/new-stuff/main/briefs/ https://raw.githubusercontent.com/smol-ai/ainews-web-2025/main/src/content/issues/ https://raw.githubusercontent.com/theodoruszq/x-digest/main/content/ https://raw.githubusercontent.com/AIDASLab/AIDAS-Paper-Digest/main/papers/twitter-feed.json; form-action 'none'; base-uri 'none'; img-src blob:">
 <title>Daily Progress · Journal</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossorigin="anonymous">
 <style>
@@ -47,7 +47,13 @@
 #researchTopics{margin:.5rem 0;font-size:.84rem}
 #researchPapers{list-style:none;padding:0}.research-paper{padding:.65rem 0;border-top:1px solid var(--edge)}
 .research-paper{overflow-wrap:anywhere}.research-paper>a{display:block;font:600 1rem/1.3 var(--serif);text-decoration:none}.research-paper>a:hover{text-decoration:underline}
-.research-paper .likes{display:flex;align-items:baseline;gap:.3rem;flex-wrap:wrap;color:var(--rust);font:600 .75rem var(--sans);margin:.25rem 0}.research-paper .likes a{margin-left:auto;font-weight:500}
+.research-paper .likes{display:flex;align-items:baseline;gap:.3rem;flex-wrap:wrap;color:var(--rust);font:600 .75rem var(--sans);margin:.25rem 0}
+.research-paper .likes a{font-weight:500;text-decoration:none}.research-paper .likes a:hover{text-decoration:underline}
+.research-paper .likes strong{color:var(--muted);margin-left:auto;font-size:.72rem}
+#researchFilters{display:flex;flex-wrap:wrap;gap:3px;margin:.4rem 0 .55rem}
+#researchFilters button,#researchMore{padding:3px 8px;min-height:28px;font:600 .75rem var(--sans);border:1px solid var(--edge);border-radius:6px;background:transparent;color:var(--muted)}
+#researchFilters button[aria-pressed=true],#researchFilters button:hover,#researchMore:hover{color:var(--rust);background:var(--rust-soft);border-color:var(--rust)}
+#researchFilters[hidden],#researchMore[hidden]{display:none}#researchMore{width:100%;margin-bottom:.4rem}
 .side .research-paper p{font-size:.84rem;line-height:1.45}#researchState{font-size:.77rem;margin:.35rem 0}
 .side #researchInfo{padding:0;border:0}.side #researchInfo summary,.side #researchInfo p{font-size:.77rem;color:var(--muted)}.side #researchInfo p{margin:.4rem 0}
 .figure-tools{display:flex;flex-wrap:wrap;gap:.35rem;margin-top:.25rem}.figure-tools button{font:500 .76rem var(--sans);min-height:26px;padding:2px 7px;color:var(--muted)}.atom-caret{white-space:pre-wrap}
@@ -140,9 +146,16 @@
 </template>
 <section aria-label="Journal calendar"><h3>Calendar</h3><div class="month-nav"><strong id="calendarMonth"></strong><div class="date-nav"><button id="previousMonth" aria-label="Previous month">‹</button><button id="nextMonth" aria-label="Next month">›</button></div></div><div id="calendar" class="cal"></div><div class="datejump"><label for="date" class="sr">Entry date</label><input id="date" type="date"><button id="todayButton">Today</button></div></section>
 <section aria-labelledby="researchHeading"><div class="research-heading"><h3 id="researchHeading">Yesterday’s research</h3><button type="button" id="researchRefresh" aria-label="Refresh yesterday’s research">Refresh</button></div>
-<p id="researchDate"></p><p id="researchTopics" hidden></p><ul id="researchPapers"></ul><p id="researchState" role="status"></p><details id="researchInfo"><summary>About this X feed</summary>
-<p>Selected CS and AI posts from yesterday in London, with at least 100 likes each. Up to six posts, with research articles first, then ranked by likes. Topics are matched by keyword.</p>
-<p>Public posts via <a href="https://docs.fxembed.com/" target="_blank" rel="noopener noreferrer">FxTwitter</a>, <a href="https://github.com/theodoruszq/x-digest" target="_blank" rel="noopener noreferrer">X Digest</a> and <a href="https://github.com/AIDASLab/AIDAS-Paper-Digest" target="_blank" rel="noopener noreferrer">AIDAS</a>. Coverage is selective. Counts may lag.</p>
+<p id="researchDate"></p>
+<div id="researchFilters" role="group" aria-label="Filter AI research" hidden>
+<button type="button" data-kind="all" aria-pressed="true">All</button>
+<button type="button" data-kind="paper" aria-pressed="false">Papers</button>
+<button type="button" data-kind="blog" aria-pressed="false">Blogs</button>
+</div>
+<p id="researchTopics" hidden></p><ul id="researchPapers"></ul>
+<button type="button" id="researchMore" hidden aria-expanded="false" aria-controls="researchPapers"></button><p id="researchState" role="status"></p><details id="researchInfo"><summary>About this X feed</summary>
+<p>AI research shared yesterday, London time. Each original X post needs 100 likes. Papers and blogs alternate, ranked by likes within each group. Discussions follow. Repeated links count once. Topics are matched by keyword. Select a title to read the work or a username to see the post.</p>
+<p>Public posts via <a href="https://docs.fxembed.com/" target="_blank" rel="noopener noreferrer">FxTwitter</a>, <a href="https://github.com/theodoruszq/x-digest" target="_blank" rel="noopener noreferrer">X Digest</a>, <a href="https://news.smol.ai/" target="_blank" rel="noopener noreferrer">AINews</a>, <a href="https://github.com/nihalnihalani/new-stuff" target="_blank" rel="noopener noreferrer">X Brief</a> and <a href="https://github.com/AIDASLab/AIDAS-Paper-Digest" target="_blank" rel="noopener noreferrer">AIDAS</a>. Paper details via <a href="https://huggingface.co/papers" target="_blank" rel="noopener noreferrer">Hugging Face</a>. Coverage is selective. Counts may lag.</p>
 <p>Checks automatically every 30 minutes while visible and on return. No sign-in or API key needed.</p></details></section>
 </aside></div></main>
 <script>
@@ -1379,10 +1392,13 @@ openDay(selected);
 restore();
 // Public X posts only. No journal data or GitHub credentials go to the research feeds.
 (()=>{
-  const key='daily-progress-x-research-v1',ttl=30*60*1000,minimum=100;
+  const key='daily-progress-x-research-v2',ttl=30*60*1000,minimum=100;
   const list=el('researchPapers'),topics=el('researchTopics'),status=el('researchState'),refresh=el('researchRefresh');
+  const filters=el('researchFilters'),more=el('researchMore');
   const fx='https://api.fxtwitter.com/2/',raw='https://raw.githubusercontent.com/';
-  const labs=['GoogleDeepMind','AnthropicAI','thinkymachines','OpenAI','allen_ai','rasbt','omarsar0','GoogleResearch','AIatMeta','huggingface','Alibaba_Qwen','MistralAI'];
+  const labs=['_akhaliq','stanfordnlp','GoogleDeepMind','HuggingPapers','thinkymachines','AIatMeta','huggingface',
+    'AnthropicAI','OpenAI','GoogleResearch','allen_ai','rasbt','omarsar0','Alibaba_Qwen','MistralAI',
+    'natolambert','lmsysorg','dair_ai','karpathy','simonw'];
   const calendar=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/London',year:'numeric',month:'2-digit',day:'2-digit'});
   const londonDay=ts=>calendar.format(ts).split('/').reverse().join('-');
   const previous=day=>new Date(Date.parse(day+'T00:00:00Z')-86400000).toISOString().slice(0,10);
@@ -1390,59 +1406,98 @@ restore();
   const validHandle=name=>typeof name==='string'&&/^[A-Za-z0-9_]{1,15}$/.test(name);
   const clean=s=>typeof s==='string'?s.replace(/\[\[([^|\]]+)\|[^\]]*\]\]/g,'$1').replace(/https?:\/\/\S+/gi,'').replace(/&amp;/g,'&').replace(/\s+/g,' ').replace(/[\s→↗]+$/u,'').trim():'';
   const shorten=(s,n)=>s.length<=n?s:s.slice(0,n-1).replace(/\s+\S*$/,'')+'…';
+  // Tags describe the work. They never affect the order or the like threshold.
   const subjects=[
-    ['AI safety',/\b(?:misalignment|alignment|safety|jailbreaks?|interpretability|risk report|red.teaming|oversight)\b/i],
-    ['Model training',/\b(?:reinforcement learning|rlhf|dpo|distillation|pre.?training|fine.?tuning|training|gradient|optimizers?|gguf)\b/i],
-    ['Agents',/\b(?:agents?|agentic|tool use|tool calling|autoresearch)\b/i],
-    ['Robotics',/\b(?:robotics?|vision.language.action|embodied AI)\b/i],
-    ['Vision & audio',/\b(?:multimodal|computer vision|diffusion|image generation|text.to.video|music model|audio|speech)\b/i],
-    ['Evaluation',/\b(?:benchmarks?|evals?|evaluation|reasoning|steerability|hallucinations?)\b/i],
-    ['Systems',/\b(?:inference|systems|latency|throughput|kernels?|compilers?|distributed computing|gpu|vram|quantization)\b/i],
-    ['Language models',/\b(?:llms?|transformers?|language models?|gpt-?\d|qwen\d*|nlp|foundation models?)\b/i],
-    ['AI for science',/\b(?:physics|science|biology|proteins?|power grid|weather prediction)\b/i],
-    ['Algorithms',/\b(?:algorithms?|complexity|cryptography|graph theory|data structures?)\b/i],
-    ['Human–AI interaction',/\b(?:human.ai|human.computer|user study|hci)\b/i],
-    ['Machine learning',/\b(?:ai models?|neural networks?|machine learning|deep learning|datasets?|generative ai|open weights?)\b/i]
+    ['Robotics',/\b(?:robot\w*|world action models?|embodied (?:ai|agents?)|manipulation policies|locomotion)\b/i],
+    ['Vision',/\b(?:computer vision|image[s]?|vision models?|visual reasoning|text.to.video|diffusion|video generation|3d reconstruction|object detection|segmentation)\b/i],
+    ['Speech & audio',/\b(?:music|audio|speech|voice|text.to.speech|asr|tts)\b/i],
+    ['AI for science',/\b(?:physics|biology|proteins?|drug discovery|power grid|weather|materials discovery|scientific discovery|genomics|medical imaging|oncology|cancer)\b/i],
+    ['Reinforcement learning',/\b(?:reinforcement learning|rl|rlhf|rlvr|reward models?|policy gradient|grpo|dpo|multi.agent learning)\b/i],
+    ['Agents',/\b(?:agents?|agentic|tool (?:use|calling)|autoresearch|computer use|planning)\b/i],
+    ['AI systems',/\b(?:inference|serving|kv.cache|latency|throughput|kernels?|compilers?|distributed training|gpus?|vram|quantization|sparsity|cuda|vllm)\b/i],
+    ['Training & scaling',/\b(?:scaling laws?|model character|base models?|distillation|pre.?training|fine.?tuning|optimizers?|optimization|gradients?|synthetic data|post.?training)\b/i],
+    ['AI theory',/\b(?:learning theory|generalization|sample complexity|causal inference|bayesian|statistical learning|graph neural networks?|representation learning)\b/i],
+    ['Human–AI interaction',/\b(?:human.ai|human.computer|user stud(?:y|ies)|hci|human feedback|human preferences?)\b/i],
+    ['Reasoning',/\b(?:reasoning|theorem proving|mathematical|chain.of.thought|search algorithms?|formal verification)\b/i],
+    ['Retrieval',/\b(?:rag|information retrieval|retrievers?|embeddings?|semantic search|recommender systems?)\b/i],
+    ['Multimodal AI',/\b(?:multimodal|vision.language|vlms?|omnimodal)\b/i],
+    ['AI safety',/\b(?:misalignment|alignment|ai safety|jailbreaks?|interpretability|risk report|red.teaming|oversight|model safety)\b/i],
+    ['Evaluation',/\b(?:benchmarks?|evals?|evaluation|steerability|hallucinations?)\b/i],
+    ['Language models',/\b(?:llms?|transformers?|language models?|gpt-?\d|qwen\d*|nlp|machine translation|foundation models?|attention mechanism|mixture of experts)\b/i],
+    ['Machine learning',/\b(?:neural networks?|training|machine learning|deep learning|datasets?|generative ai|open weights?|self.supervised|classification|model architecture)\b/i]
   ];
-  function subject(text){
-    if(/\b(?:we.re hiring|apply now|job openings?|salary|salaries|job offer|recruiting|location.based pay|podcasts?|giveaway|webinar|sign up|masterclass|share price|funding round|waitlist)\b/i.test(text))return;
-    const paper=/\b(?:arxiv|openreview|paper[s]?|preprint|research|study|benchmark[s]?|datasets?|technical report|risk report|neurips|icml|iclr|cvpr|acl)\b/i.test(text);
-    const tag=subjects.find(([,re])=>re.test(text))?.[0];
-    if(!paper&&!/\b(?:models?|llms?|architecture|training|fine.tune|inference|algorithms?|evals?|steerability|transformer[s]?|open.weight[s]?|open.sourc\w*|we (?:show|find|introduce))\b/i.test(text))return;
-    return tag||(paper&&/\b(?:ai|ml|cs|computing|software|models?|arxiv|openreview|neurips|icml|iclr|cvpr|acl)\b/i.test(text)?'CS research':'');
+  const tagFor=s=>subjects.find(([,re])=>re.test(s))?.[0];
+  const noise=/\b(?:we.re hiring|apply now|job openings?|salary|salaries|recruiting|location.based pay|podcasts?|giveaway|webinar|sign up|masterclass|share price|funding round|waitlist|research career|career advice|subscription plans?)\b/i;
+  const research=/\b(?:arxiv|openreview|papers?|preprint|research|study|findings|benchmarks?|datasets?|technical report|analysis|experiments?|evaluation|neurips|icml|iclr|cvpr|acl|we (?:show|find|introduce|propose|evaluate|demonstrate))\b/i;
+  const authors=/^(?:_akhaliq|HuggingPapers|stanfordnlp|allen_ai|GoogleResearch|GoogleDeepMind|AIatMeta|thinkymachines|AnthropicAI|OpenAI|huggingface|dair_ai|omarsar0|rasbt|lmsysorg|natolambert|karpathy|Alibaba_Qwen|MistralAI)$/i;
+
+  // Convert multiple representations of one paper to one stable ID, including PDF and version links.
+  function publication(value){
+    if(typeof value!=='string'||value.length>1500)return;
+    let u;
+    try{u=new URL(value.replace(/[.,;:!?)\]}]+$/,''))}catch{return}
+    if(!/^https?:$/.test(u.protocol)||u.username||u.password||u.port)return;
+    const host=u.hostname.replace(/^www\./,''),path=u.pathname;
+    const archive=/^(?:(?:export\.)?arxiv\.org|alphaxiv\.org|ar5iv\.labs\.arxiv\.org)$/.test(host);
+    const hub=/^(?:huggingface\.co|hf\.co)$/.test(host);
+    const paperId=(archive||hub)&&path.match(hub?/^\/papers\/(\d{4}\.\d{4,5})(?:v\d+)?\/?$/i:/^\/(?:abs|pdf|html)\/(\d{4}\.\d{4,5})(?:v\d+)?(?:\.pdf)?\/?$/i)?.[1];
+    if(paperId)return {kind:'paper',label:'arXiv',url:'https://arxiv.org/abs/'+paperId,paperId};
+    if(u.protocol!=='https:'||!/^([a-z0-9-]+\.)+[a-z]{2,}$/.test(host)||path==='/')return;
+    if(host==='openreview.net'&&/^\/(forum|pdf)$/.test(path)&&/^[\w-]+$/.test(u.searchParams.get('id')||'')){
+      return {kind:'paper',label:'OpenReview',url:'https://openreview.net/forum?id='+u.searchParams.get('id')};
+    }
+    u.hash='';
+    for(const k of [...u.searchParams.keys()])if(/^(utm_|ref$|source$|s$|t$)/i.test(k))u.searchParams.delete(k);
+    if(/^(?:aclanthology\.org|proceedings\.mlr\.press|(?:proceedings|papers)\.neurips\.cc|openaccess\.thecvf\.com|dl\.acm\.org|ieeexplore\.ieee\.org|doi\.org|nature\.com|science\.org)$/.test(host)||/\.pdf$/i.test(path)){
+      return {kind:'paper',label:'Paper',url:u.href};
+    }
+    const lab=/^(?:deepmind\.google|research\.google|blog\.google|openai\.com|anthropic\.com|alignment\.anthropic\.com|transformer-circuits\.pub|ai\.meta\.com|research\.meta\.ai|thinkingmachines\.ai|allenai\.org|research\.nvidia\.com|machinelearning\.apple\.com|distill\.pub|lmsys\.org|bair\.berkeley\.edu|ai\.stanford\.edu|qwenlm\.github\.io|sebastianraschka\.com|interconnects\.ai|simonwillison\.net|lilianweng\.github\.io|karpathy\.github\.io|colah\.github\.io|go\.meta\.me|goo\.gle)$/i.test(host);
+    const blog=/(?:^|\.)(?:substack\.com|medium\.com|github\.io|ghost\.io)$/.test(host)||/(?:^|\.)blogs?\./.test(host)||/\/(?:blogs?|posts?|articles?|research|engineering|technical-blog|essays)\//i.test(path);
+    if((lab||blog)&&!/^\/(?:careers?|pricing|jobs|events|docs|about|products?|login|signup|redirect|api)(?:\/|$)/i.test(path)){
+      return {kind:'blog',label:'Blog',url:u.href};
+    }
   }
-  function article(url){
-    try{
-      const u=new URL(url);
-      if(u.protocol==='https:'&&!u.username&&!u.password&&!u.port&&u.pathname!=='/'&&/^(?:www\.)?(?:arxiv\.org|openreview\.net|aclanthology\.org|proceedings\.mlr\.press|anthropic\.com|deepmind\.google|research\.google|openai\.com|ai\.meta\.com|thinkingmachines\.ai|allenai\.org)$/.test(u.hostname))return u.href;
-    }catch{}
+  function linkFor(row){
+    const links=[row.url,...(Array.isArray(row.urls)?row.urls:[]),...(row.text?.match(/https?:\/\/[^\s<>"\]]+/gi)||[])].slice(0,32);
+    const sources=links.map(publication).filter(Boolean);
+    return sources.find(s=>s.paperId)||sources.find(s=>s.kind==='paper')||sources[0];
   }
   function select(row,day){
     const {id,handle,likes,ts}=row;
-    if(!validId(id)||!validHandle(handle)||!Number.isFinite(ts)||Math.abs(ts)>8640000000000000||londonDay(ts)!==day)return;
-    const text=clean(row.text),headline=clean(row.title),tag=subject(headline+' '+text+' '+(row.url||''));
-    if(!tag||text.length<15||/^RT @/i.test(text))return;
-    // Keep full sentences when they fit in the narrow sidebar.
-    const first=text.split(/(?<=[.!?])\s+/)[0];
-    const lead=(headline||first).split(/: | — | – /)[0];
-    const split=(headline||first).length>95&&lead.length>=23&&lead.length<=(headline||first).length-15&&lead.length<=110;
-    const title=split?lead:shorten(headline||first,115);
-    const body=(headline?text:text.slice(first.length).trim()).replace(/\s*(?:find out more|learn more|read more|read the paper)[:.]?$/i,'');
-    let summary=body.match(/^.{45,205}[.!?](?:\s|$)/u)?.[0].trim()||shorten(body,175);
-    if(split){
-      const detail=(headline||text).slice(lead.length).replace(/^[: –—]+/,'').trim();
-      if(detail.length>30)summary=shorten(detail.charAt(0).toUpperCase()+detail.slice(1),180);
-    }
-    const url=article(row.url);
-    const priority=url||tag==='AI for science'||/\b(?:preprint|paper[s]?|arxiv|openreview|study|dataset|technical report|we (?:show|demonstrate|evaluate|propose))\b/i.test(headline+' '+text);
-    return {id,handle,ts,likes,tag,title,summary:summary===title?'':summary,url,priority:!!priority};
+    if(typeof row.text!=='string'||!validId(id)||!validHandle(handle)||!Number.isFinite(ts)||Math.abs(ts)>8640000000000000||londonDay(ts)!==day)return;
+    const text=clean(row.text),headline=clean(row.title),work=linkFor(row);
+    const content=headline+' '+text;
+    if(!content.trim()||/^RT @/i.test(text)||(noise.test(content)&&work?.kind!=='paper'))return;
+    const tag=tagFor(headline)||tagFor(text.split(/(?<=[.!?])\s+/)[0])||tagFor(text),technical=research.test(content);
+    const related=tag||/\b(?:AI|ML|deep learning|neural|artificial intelligence|model[s]?|algorithms?|computational|AI-powered|generative|LLM[s]?|agentic|neurips|icml|iclr|cvpr|acl)\b/i.test(content);
+    if(work){
+      if(!related&&!authors.test(handle)&&!work.paperId)return;
+      if(work.kind==='blog'&&!technical){
+        if(!tag&&!authors.test(handle))return;
+        if(/\b(?:rolling out|subscription|limited time|launch event|new pricing|more usage|available to all)\b/i.test(content))return;
+      }
+    }else if(!related||!technical||text.length<15)return;
+    const lines=(row.text||'').split(/\n+/).map(clean).filter(s=>s.length>8);
+    const first=lines[0]||text;
+    const intro=(headline||first).split(/(?<=[.!?])\s+/)[0];
+    const lead=intro.split(/: | — | – /)[0];
+    const split=intro.length>95&&lead.length>=23&&lead.length<=Math.min(110,intro.length-15);
+    const descriptiveFile=work?.kind==='paper'&&!headline&&work.url.match(/\/([\w-]{8,})\.pdf(?:\?|$)/i)?.[1];
+    const fileTitle=descriptiveFile&&/[_-]/.test(descriptiveFile)?descriptiveFile.replace(/[_-]+/g,' '):'';
+    const title=shorten(fileTitle||(split?lead:intro.replace(/^[-•]\s*/,'')),112);
+    let body=headline?text:text.slice(intro.length).trim();
+    if(split)body=intro.slice(lead.length).replace(/^[: –—]+/,'').replace(/^[a-z]/,c=>c.toUpperCase());
+    if(work?.kind==='paper'&&!headline&&lines.length>1&&/\b(?:in (?:our|a) new paper|we (?:show|propose|present|find))\b/i.test(lines[1]))body=lines[1];
+    body=body.replace(/\s*(?:find out more|learn more|read more|read the paper|paper)[:.]?$/i,'');
+    const summary=body.match(/^.{45,200}[.!?](?:\s|$)/u)?.[0].trim()||shorten(body,185);
+    return {id,handle,ts,likes,tag:tag||'AI research',title,summary:summary===title?'':summary,kind:'post',...work};
   }
   function fromX(t){
-    if(t?.type!=='status'||t.reposted_by||t.replying_to||t.possibly_sensitive)return;
-    const url=t.text?.match(/https?:\/\/(?:www\.)?(?:arxiv\.org|openreview\.net|aclanthology\.org)\/[^\s]+/)?.[0]||t.card?.url;
-    return {id:t.id,handle:t.author?.screen_name,ts:t.created_timestamp*1000,likes:t.likes,text:t.text,title:t.card?.title,url};
+    if(t?.type!=='status'||t.replying_to||t.possibly_sensitive||typeof t.text!=='string')return;
+    const urls=(t.raw_text?.facets||[]).filter(v=>v.type==='url').map(v=>v.replacement);
+    return {id:t.id,handle:t.author?.screen_name,ts:t.created_timestamp*1000,likes:t.likes,text:t.text,title:t.card?.title,url:t.card?.url,urls};
   }
-  // The two indexes are published independently. Always filter on the post's own timestamp.
+  // Different indexes publish at different times. Always filter on the original post date.
   function digestRows(md){
     const out=[];
     for(const match of md.matchAll(/^\*\*(.+?)\*\* · \[Original\]\(https:\/\/(?:x|twitter)\.com\/(\w+)\/status\/(\d+)\) · ♥ ([\d.,]+)([kKmM]?) · (\S+)((?:\r?\n>[^\n]*)*)/gm)){
@@ -1458,16 +1513,88 @@ restore();
     if(!response.ok)throw Error('Feed unavailable');
     return markdown?response.text():response.json();
   }
-  async function collect(day,today,signal,saved){
+  const wasPosted=(id,day)=>validId(id)&&londonDay(Number(BigInt(id)>>22n)+1288834974657)===day;
+  // Keep only post IDs from external digests. The original X post must provide the link and likes.
+  async function briefPosts(date,day,signal){
+    const md=await read(raw+'nihalnihalani/new-stuff/main/briefs/'+date+'.md',signal,true);
+    const ids=[];
+    for(const line of md.split('\n')){
+      if(!/https:\/\/(?:x|twitter)\.com\//.test(line))continue;
+      const links=[...line.matchAll(/\]\((https:\/\/[^\s)]+)\)/g)].map(m=>m[1]);
+      if(!links.some(publication))continue;
+      for(const url of links){
+        const id=url.match(/^https:\/\/(?:x|twitter)\.com\/\w+\/status\/(\d{17,20})\b/i)?.[1];
+        if(wasPosted(id,day))ids.push(id);
+      }
+    }
+    return ids;
+  }
+  // AINews is an index only. Never take dates, popularity or summaries from other social networks.
+  async function newsPosts(day,today,signal){
+    const repo='smol-ai/ainews-web-2025',path='src/content/issues';
+    const data=await read('https://api.github.com/repos/'+repo+'/git/trees/main:'+path,signal);
+    const files=data.tree.map(t=>t.path).filter(file=>/^\d\d-\d\d-\d\d-[\w.-]+\.md$/.test(file)
+      &&[day,today].some(d=>file.startsWith(d.slice(2)+'-'))).slice(-2);
+    const posts=new Map();
+    for(const file of files){
+      const md=await read(raw+repo+'/main/'+path+'/'+file,signal,true);
+      for(const line of md.split(/^# AI Reddit/im)[0].split('\n')){
+        const rank=/\b(?:arxiv|papers?|blog(?:s|post)?|preprint|technical report|write.?up|study|survey|research blog)\b/i.test(line)?2:
+          /\b(?:benchmarks?|dataset[s]?|fine.?tuning|post.?training|experiments?|new method|ablation|scaling laws?)\b/i.test(line)?1:0;
+        if(!rank)continue;
+        for(const [,id] of line.matchAll(/https:\/\/(?:x|twitter)\.com\/\w+\/status\/(\d{17,20})\b/gi)){
+          // X IDs encode the post time. Recheck created_timestamp on the original post below.
+          if(wasPosted(id,day))posts.set(id,Math.max(posts.get(id)||0,rank));
+        }
+      }
+    }
+    return [...posts.keys()].sort((a,b)=>posts.get(b)-posts.get(a)).slice(0,10);
+  }
+  const byLikes=(a,b)=>b.likes-a.likes||a.id.localeCompare(b.id);
+  function rank(items){
+    const links=new Set(),unique=[];
+    for(const item of [...items].sort(byLikes)){
+      const ref=item.url?.replace(/\/$/,'');
+      if(ref&&links.has(ref))continue;
+      if(ref)links.add(ref);
+      unique.push(item);
+    }
+    // Alternate types so popular lab blogs cannot fill every slot ahead of papers.
+    const papers=unique.filter(x=>x.kind==='paper'),blogs=unique.filter(x=>x.kind==='blog');
+    const first=(papers[0]?.likes||0)>=(blogs[0]?.likes||0)?papers:blogs;
+    const second=first===papers?blogs:papers;
+    const mixed=[];
+    for(let i=0;i<Math.max(first.length,second.length);i++){
+      if(first[i])mixed.push(first[i]);
+      if(second[i])mixed.push(second[i]);
+    }
+    return mixed.concat(unique.filter(x=>x.kind==='post')).slice(0,24);
+  }
+  async function workers(queue,n,signal,fn){
+    await Promise.all(Array.from({length:n},async()=>{
+      while(queue.length&&!signal.aborted)await fn(queue.shift());
+    }));
+  }
+  async function collect(day,today,outerSignal,saved){
+    const discovery=new AbortController(),signal=discovery.signal;
     const items=new Map((saved?.items||[]).map(p=>[p.id,p])),seen=new Set();
     let ok=0,missed=0;
-    const ranked=()=>[...items.values()].sort((a,b)=>Number(b.priority)-Number(a.priority)||b.likes-a.likes||a.id.localeCompare(b.id)).slice(0,6);
+    // Save IDs of today's linked works so that tomorrow we can check their updated counts
+    // even if they have already dropped off the latest profile pages.
+    const priorIds=Array.isArray(cache?.watch)?cache.watch.filter(validId):[];
+    const queued=new Set(priorIds.filter(id=>wasPosted(id,today)));
+    const previousIds=priorIds.filter(id=>wasPosted(id,day));
+    const requested=new Set();
+    const ranked=()=>rank(items.values());
+    function progress(){
+      if(!signal.aborted&&!saved&&items.size){
+        show(ranked());status.textContent='Checking X posts…';
+      }
+    }
     function record(row,live){
       if(!row||!validId(row.id)||!Number.isSafeInteger(row.likes)||row.likes<0)return;
       if(!live&&(seen.has(row.id)||items.get(row.id)?.likes>=row.likes))return;
-      if(live){
-        seen.add(row.id);items.delete(row.id);
-      }
+      if(live){seen.add(row.id);items.delete(row.id)}
       if(row.likes<minimum)return;
       const item=select(row,day);
       if(item)items.set(item.id,{...item,rounded:!!row.rounded});
@@ -1475,7 +1602,7 @@ restore();
     async function snapshot(){
       const data=await read(raw+'AIDASLab/AIDAS-Paper-Digest/main/papers/twitter-feed.json',signal);
       if(!Array.isArray(data?.signals)||!Number.isFinite(Date.parse(data.generatedAt))||londonDay(Date.parse(data.generatedAt))<day)throw Error('Old feed');
-      return data.signals.map(t=>({id:t.id,handle:t.handle,text:t.text,ts:Date.parse(t.createdAt),likes:t.metrics?.like_count}));
+      return data.signals.map(t=>({id:t.id,handle:t.handle,text:t.text,urls:t.urls,ts:Date.parse(t.createdAt),likes:t.metrics?.like_count}));
     }
     async function digest(date){
       return digestRows(await read(raw+'theodoruszq/x-digest/main/content/'+date+'.md',signal,true));
@@ -1483,11 +1610,29 @@ restore();
     async function timeline(handle){
       const data=await read(fx+'profile/'+handle+'/statuses',signal);
       if(data?.code!==200||!Array.isArray(data.results))throw Error('Timeline unavailable');
+      const before=items.size;
       for(const t of data.results){
-        if(t.author?.screen_name?.toLowerCase()===handle.toLowerCase())record(fromX(t),true);
+        // A lab can reshare the author's paper. Only the original post, author, likes and date count.
+        const owner=t.reposted_by||t.author;
+        if(owner?.screen_name?.toLowerCase()!==handle.toLowerCase())continue;
+        const row=fromX(t);
+        if(!row||!Number.isFinite(row.ts)||Math.abs(row.ts)>8640000000000000||(t.reposted_by&&!linkFor(row)))continue;
+        if(londonDay(row.ts)===today&&wasPosted(row.id,today)&&linkFor(row))queued.add(row.id);
+        record(row,true);
       }
       ok++;
+      if(before!==items.size)progress();
     }
+    async function checkPost(id,title){
+      if(seen.has(id)||requested.has(id))return;
+      requested.add(id);
+      const {status:t}=await read(fx+'status/'+id,signal);
+      if(t?.id!==id||!Number.isSafeInteger(t.likes))throw Error('Post unavailable');
+      const row=fromX(t);
+      if(!row){seen.add(id);items.delete(id);return}
+      record({...row,title:row.title||title},true);ok++;
+    }
+    const attempt=async fn=>{try{await fn()}catch{missed++}};
     async function supplement(){
       const feeds=await Promise.allSettled([digest(today),digest(day),snapshot()]),candidates=new Map();
       for(const feed of feeds){
@@ -1498,43 +1643,87 @@ restore();
           candidates.set(row.id,row);record(row,false);
         }
       }
-      if(!signal.aborted&&items.size&&!saved){show(ranked());status.textContent='Checking X likes…'}
-      const queue=[...candidates.keys()].filter(id=>!seen.has(id)).slice(0,8);
-      // A public snapshot may be rounded, or the post may have crossed 100 likes since it was collected.
-      await workers(queue,2,async id=>{
-        const {status:t}=await read(fx+'status/'+id,signal);
-        if(t?.id!==id||!Number.isSafeInteger(t.likes))throw Error('Post unavailable');
-        const row=fromX(t);
-        if(!row){seen.add(id);items.delete(id);return}
-        record({...row,title:row.title||candidates.get(id)?.title},true);
-      });
+      progress();
+      const queue=[...candidates.keys()].filter(id=>!seen.has(id)).slice(0,7);
+      await workers(queue,2,signal,id=>attempt(()=>checkPost(id,candidates.get(id).title)));
     }
-    async function workers(queue,n,fn){
-      await Promise.all(Array.from({length:n},async()=>{
-        while(queue.length&&!signal.aborted){
-          try{await fn(queue.shift())}catch{missed++}
-        }
-      }));
+    async function roundup(){
+      const indexes=await Promise.allSettled([newsPosts(day,today,signal),briefPosts(today,day,signal),briefPosts(day,day,signal)]);
+      const ids=new Set();
+      for(const result of indexes){
+        if(result.status==='fulfilled')for(const id of result.value)ids.add(id);
+        else missed++;
+      }
+      const pending=id=>!seen.has(id)&&!requested.has(id);
+      const carry=previousIds.filter(pending);
+      // Vary the carry-over checks each half hour to cover older links without a burst of requests.
+      const offset=carry.length?Math.floor(Date.now()/ttl)*5%carry.length:0;
+      const recent=carry.slice(offset).concat(carry.slice(0,offset)).slice(0,5);
+      const candidates=[...new Set([...recent,...[...ids].filter(pending)])].slice(0,18);
+      await workers(candidates,3,signal,id=>attempt(()=>checkPost(id)));
+      progress();
     }
-    await Promise.all([workers([...labs],3,timeline),supplement()]);
+    // Stop discovery in time to look up abstracts. A metadata failure must never hide a qualifying post.
+    const stop=()=>discovery.abort();
+    outerSignal.addEventListener('abort',stop,{once:true});
+    const deadline=setTimeout(stop,19000);
+    try{
+      await Promise.all([workers([...labs],4,signal,h=>attempt(()=>timeline(h))),attempt(supplement),attempt(roundup)]);
+    }finally{
+      clearTimeout(deadline);outerSignal.removeEventListener('abort',stop);
+    }
     if(!ok)throw Error('All sources unavailable');
     const results=ranked();
-    return {day,at:Date.now(),items:results,partial:missed>0||signal.aborted,archived:results.some(item=>!seen.has(item.id))};
+    // Use public paper metadata only after the X date and like checks. No Hugging Face votes.
+    const papers=results.filter(item=>item.paperId).slice(0,10);
+    await workers(papers,3,outerSignal,async item=>{
+      const prior=saved?.items.find(p=>p.paperId===item.paperId&&p.enriched);
+      try{
+        const p=prior||await read('https://huggingface.co/api/papers/'+item.paperId,outerSignal);
+        if(!prior&&p.id!==item.paperId)return;
+        const title=clean(p.title),summary=clean(p.ai_summary)||clean(p.summary);
+        if(title)item.title=shorten(title,150);
+        if(summary)item.summary=shorten(p.ai_summary||prior?summary:summary.split(/(?<=[.!?])\s+/)[0],260);
+        item.tag=tagFor(title)||tagFor(summary)||item.tag;
+        item.enriched=!!(title&&summary);
+      }catch{}
+    });
+    return {day,at:Date.now(),items:results,watch:[...previousIds.slice(-30),...[...queued].slice(-30)],partial:missed>0||signal.aborted||outerSignal.aborted,archived:results.some(item=>!seen.has(item.id))};
   }
   function newLink(url,label){
     const link=element('a',label);link.href=url;link.target='_blank';link.rel='noopener noreferrer';return link;
   }
+  let feed=[],kind='all',expanded=false;
   function show(items){
+    feed=items;
+    filters.hidden=!items.length;
+    for(const button of filters.querySelectorAll('button')){
+      const type=button.dataset.kind,count=type==='all'?feed.length:feed.filter(p=>p.kind===type).length;
+      button.textContent={all:'All',paper:'Papers',blog:'Blogs'}[type]+' '+count;
+      button.setAttribute('aria-pressed',String(kind===type));
+    }
     list.replaceChildren();topics.replaceChildren();topics.hidden=true;
+    const matches=kind==='all'?items:items.filter(p=>p.kind===kind);
+    more.hidden=matches.length<=6;
+    more.textContent=expanded?'Show fewer':'Show '+Math.max(0,matches.length-6)+' more';
+    more.setAttribute('aria-expanded',String(expanded));
+    if(items.length&&!matches.length){
+      topics.textContent=kind==='paper'?'No linked papers in this selection.':'No linked blogs in this selection.';
+      topics.hidden=false;return;
+    }
     const counts=new Map();
-    for(const item of items){
+    for(const item of expanded?matches:matches.slice(0,6)){
       const {id,handle,title,tag,likes,summary}=item;
       if(!validId(id)||!validHandle(handle)||!Number.isSafeInteger(likes)||likes<minimum)continue;
-      const li=element('li'),meta=element('span','@'+handle+' · '+(item.rounded?'≈':'')+likes.toLocaleString('en-GB')+' likes');
+      const work=publication(item.url),post='https://x.com/'+handle+'/status/'+id;
+      const li=element('li'),meta=element('span');
       li.className='research-paper';meta.className='likes';
-      const paper=article(item.url);
-      if(paper)meta.append(newLink(paper,'Read ↗'));
-      li.append(newLink('https://x.com/'+handle+'/status/'+id,title+' ↗'),meta);
+      const headline=newLink(work?.url||post,title+' ↗');
+      if(work)headline.title='Read on '+new URL(work.url).hostname;
+      const attribution=newLink(post,'@'+handle+' · '+(item.rounded?'≈':'')+likes.toLocaleString('en-GB')+' likes');
+      attribution.title='View original post on X';
+      meta.append(attribution,element('strong',work?.label||'X post'));
+      li.append(headline,meta);
       if(summary)li.append(element('p',summary));list.append(li);
       counts.set(tag,(counts.get(tag)||0)+1);
     }
@@ -1543,6 +1732,12 @@ restore();
       topics.append(element('strong','Topics'),makeText(' · '+tags.join(' · ')));topics.hidden=false;
     }
   }
+  filters.onclick=e=>{
+    const type=e.target.dataset.kind;
+    if(!type)return;
+    kind=type;expanded=false;show(feed);
+  };
+  more.onclick=()=>{expanded=!expanded;show(feed);if(!expanded)filters.scrollIntoView({block:'nearest'})};
   function caption(snapshot,failed=false){
     const time=new Date(snapshot.at).toLocaleTimeString('en-GB',{timeZone:'Europe/London',hour:'2-digit',minute:'2-digit'});
     if(failed)return 'Offline or feeds unavailable. Last checked at '+time+' London time.';
@@ -1555,8 +1750,8 @@ restore();
     const today=londonDay(Date.now()),day=previous(today);
     const saved=cache?.day===day&&Array.isArray(cache.items)&&Number.isFinite(cache.at)?cache:null;
     if(day!==dayOnScreen){
-      dayOnScreen=day;retryAt=0;
-      el('researchDate').textContent=formatDate(new Date(day+'T12:00:00Z'),{month:'short',day:'numeric',year:'numeric',timeZone:'Europe/London'})+' · X (Twitter) · 100+ likes';
+      dayOnScreen=day;retryAt=0;kind='all';expanded=false;
+      el('researchDate').textContent=formatDate(new Date(day+'T12:00:00Z'),{month:'short',day:'numeric',year:'numeric',timeZone:'Europe/London'})+' · AI on X · 100+ likes';
       show(saved?.items||[]);status.textContent=saved?caption(saved):'Loading X posts…';
     }
     if(request?.day===day||(!force&&(Date.now()<retryAt||(saved&&Date.now()-saved.at<ttl))))return;
