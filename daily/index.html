@@ -43,7 +43,17 @@
 .figure-tools input[type=range]{width:86px;max-width:25vw;min-height:26px;margin:0;padding:0;accent-color:var(--rust)}
 .figure-tools output{min-width:3em}
 .research-heading{display:flex;align-items:center;justify-content:space-between;gap:.4rem}.research-heading button{font-size:.75rem;min-height:26px;padding:2px 7px}
-#researchDate{margin:.25rem 0 .6rem;font-size:.77rem}
+#researchDate{margin:.45rem 0;font-size:.77rem}
+#researchControls{padding:.5rem 0 .2rem}
+#researchPeriods{display:flex;gap:3px;background:var(--edge);border-radius:7px;padding:3px;margin-top:.6rem}
+#researchPeriods button{flex:1 0 auto;min-height:31px;font:600 .78rem var(--sans);border:0;background:none;color:var(--muted);padding:3px 6px}
+#researchPeriods button[aria-pressed=true]{background:var(--paper);color:var(--rust);box-shadow:0 1px 2px #0001}
+#researchPeriods button:hover{color:var(--rust)}
+#weekly{scroll-margin-top:64px}
+#researchSection{padding-top:10px}
+#researchSection time{font-weight:500}
+@media(min-height:540px){#researchControls{position:sticky;top:0;z-index:2;background:#f3f2eb}}
+@media(max-width:800px){#researchFilters button{padding-left:5px;padding-right:5px}}
 #researchTopics{margin:.5rem 0;font-size:.84rem}
 #researchPapers{list-style:none;padding:0}.research-paper{padding:.65rem 0;border-top:1px solid var(--edge)}
 .research-paper{overflow-wrap:anywhere}.research-paper>a{display:block;font:600 1rem/1.3 var(--serif);text-decoration:none}.research-paper>a:hover{text-decoration:underline}
@@ -145,18 +155,24 @@
   </div>
 </template>
 <section aria-label="Journal calendar"><h3>Calendar</h3><div class="month-nav"><strong id="calendarMonth"></strong><div class="date-nav"><button id="previousMonth" aria-label="Previous month">‹</button><button id="nextMonth" aria-label="Next month">›</button></div></div><div id="calendar" class="cal"></div><div class="datejump"><label for="date" class="sr">Entry date</label><input id="date" type="date"><button id="todayButton">Today</button></div></section>
-<section aria-labelledby="researchHeading"><div class="research-heading"><h3 id="researchHeading">Yesterday’s research</h3><button type="button" id="researchRefresh" aria-label="Refresh yesterday’s research">Refresh</button></div>
+<section id="researchSection" aria-labelledby="researchHeading"><div id="researchControls">
+<div class="research-heading"><h3 id="researchHeading">AI research</h3><button type="button" id="researchRefresh" aria-label="Refresh AI research">Refresh</button></div>
+<div id="researchPeriods" role="group" aria-label="Research period">
+<button type="button" id="yesterday" aria-pressed="true" aria-controls="researchPapers">Yesterday</button>
+<button type="button" id="weekly" aria-pressed="false" aria-controls="researchPapers">Weekly highlights</button>
+</div>
 <p id="researchDate"></p>
 <div id="researchFilters" role="group" aria-label="Filter AI research" hidden>
 <button type="button" data-kind="all" aria-pressed="true">All</button>
 <button type="button" data-kind="paper" aria-pressed="false">Papers</button>
 <button type="button" data-kind="blog" aria-pressed="false">Blogs</button>
 </div>
+<p id="researchState" role="status"></p></div>
 <p id="researchTopics" hidden></p><ul id="researchPapers"></ul>
-<button type="button" id="researchMore" hidden aria-expanded="false" aria-controls="researchPapers"></button><p id="researchState" role="status"></p><details id="researchInfo"><summary>About this X feed</summary>
-<p>AI research shared yesterday, London time. Each original X post needs 100 likes. Papers and blogs alternate, ranked by likes within each group. Discussions follow. Repeated links count once. Topics are matched by keyword. Select a title to read the work or a username to see the post.</p>
+<button type="button" id="researchMore" hidden aria-expanded="false" aria-controls="researchPapers"></button><details id="researchInfo"><summary>About this X feed</summary>
+<p>Yesterday shows X posts with 100 or more likes. The weekly list shows all matches with 1,000 or more likes from the last seven full days, including yesterday. Dates use London time. Papers and blogs alternate, ranked by likes within each group. Discussions follow. Repeated links count once. Topics are matched by keyword. Select a title to read the work or a username to see the post.</p>
 <p>Public posts via <a href="https://docs.fxembed.com/" target="_blank" rel="noopener noreferrer">FxTwitter</a>, <a href="https://github.com/theodoruszq/x-digest" target="_blank" rel="noopener noreferrer">X Digest</a>, <a href="https://news.smol.ai/" target="_blank" rel="noopener noreferrer">AINews</a>, <a href="https://github.com/nihalnihalani/new-stuff" target="_blank" rel="noopener noreferrer">X Brief</a> and <a href="https://github.com/AIDASLab/AIDAS-Paper-Digest" target="_blank" rel="noopener noreferrer">AIDAS</a>. Paper details via <a href="https://huggingface.co/papers" target="_blank" rel="noopener noreferrer">Hugging Face</a>. Coverage is selective. Counts may lag.</p>
-<p>Checks automatically every 30 minutes while visible and on return. No sign-in or API key needed.</p></details></section>
+<p>The selected view updates every 30 minutes while visible and checks for updates when you return. No sign-in or API key needed.</p></details></section>
 </aside></div></main>
 <script>
 'use strict';
@@ -1392,7 +1408,8 @@ openDay(selected);
 restore();
 // Public X posts only. No journal data or GitHub credentials go to the research feeds.
 (()=>{
-  const key='daily-progress-x-research-v2',ttl=30*60*1000,minimum=100;
+  const key='daily-progress-x-research-v2',ttl=30*60*1000;
+  const periods=el('researchPeriods'),panel=el('researchSection');
   const list=el('researchPapers'),topics=el('researchTopics'),status=el('researchState'),refresh=el('researchRefresh');
   const filters=el('researchFilters'),more=el('researchMore');
   const fx='https://api.fxtwitter.com/2/',raw='https://raw.githubusercontent.com/';
@@ -1402,6 +1419,22 @@ restore();
   const calendar=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/London',year:'numeric',month:'2-digit',day:'2-digit'});
   const londonDay=ts=>calendar.format(ts).split('/').reverse().join('-');
   const previous=day=>new Date(Date.parse(day+'T00:00:00Z')-86400000).toISOString().slice(0,10);
+
+  // Work in London calendar dates, even through days with 23 or 25 hours.
+  function periodFor(weekly,today=londonDay(Date.now())){
+    const dates=[today];
+    while(dates.length<=(weekly?7:1))dates.push(previous(dates.at(-1)));
+    const first=dates.at(-1),last=dates[1];
+    return {today,weekly,dates,first,last,minimum:weekly?1000:100,
+      key:weekly?key+'-week':key,includes:d=>d>=first&&d<=last};
+  }
+  const atNoon=day=>new Date(day+'T12:00:00Z');
+  const shortDate=new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',timeZone:'Europe/London'});
+  const fullDate=new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'Europe/London'});
+  function dateLabel(range){
+    const dates=fullDate.formatRange(atNoon(range.first),atNoon(range.last));
+    return dates+' · X · '+range.minimum.toLocaleString('en-GB')+'+ likes';
+  }
   const validId=id=>typeof id==='string'&&/^\d{17,20}$/.test(id);
   const validHandle=name=>typeof name==='string'&&/^[A-Za-z0-9_]{1,15}$/.test(name);
   const clean=s=>typeof s==='string'?s.replace(/\[\[([^|\]]+)\|[^\]]*\]\]/g,'$1').replace(/https?:\/\/\S+/gi,'').replace(/&amp;/g,'&').replace(/\s+/g,' ').replace(/[\s→↗]+$/u,'').trim():'';
@@ -1462,9 +1495,9 @@ restore();
     const sources=links.map(publication).filter(Boolean);
     return sources.find(s=>s.paperId)||sources.find(s=>s.kind==='paper')||sources[0];
   }
-  function select(row,day){
+  function select(row,range){
     const {id,handle,likes,ts}=row;
-    if(typeof row.text!=='string'||!validId(id)||!validHandle(handle)||!Number.isFinite(ts)||Math.abs(ts)>8640000000000000||londonDay(ts)!==day)return;
+    if(typeof row.text!=='string'||!validId(id)||!validHandle(handle)||!Number.isFinite(ts)||Math.abs(ts)>8640000000000000||!range.includes(londonDay(ts)))return;
     const text=clean(row.text),headline=clean(row.title),work=linkFor(row);
     const content=headline+' '+text;
     if(!content.trim()||/^RT @/i.test(text)||(noise.test(content)&&work?.kind!=='paper'))return;
@@ -1508,50 +1541,40 @@ restore();
     if(!out.length)throw Error('Digest format');
     return out;
   }
+  // Share reads between views. Only public responses are held here, for one refresh interval.
+  const recent=new Map();
   async function read(path,signal,markdown=false){
+    const hit=recent.get(path);
+    if(hit&&Date.now()-hit.at<ttl)return hit.data;
     const response=await fetch(path,{signal,credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',cache:'no-cache'});
     if(!response.ok)throw Error('Feed unavailable');
-    return markdown?response.text():response.json();
+    const data=markdown?await response.text():await response.json();
+    if(!signal.aborted)recent.set(path,{at:Date.now(),data});
+    return data;
   }
-  const wasPosted=(id,day)=>validId(id)&&londonDay(Number(BigInt(id)>>22n)+1288834974657)===day;
-  // Keep only post IDs from external digests. The original X post must provide the link and likes.
-  async function briefPosts(date,day,signal){
-    const md=await read(raw+'nihalnihalani/new-stuff/main/briefs/'+date+'.md',signal,true);
-    const ids=[];
+  const postDay=id=>validId(id)?londonDay(Number(BigInt(id)>>22n)+1288834974657):'';
+  // Use roundups to discover X links. The timestamp and likes belong to each original post.
+  function briefPosts(md,add){
     for(const line of md.split('\n')){
       if(!/https:\/\/(?:x|twitter)\.com\//.test(line))continue;
       const links=[...line.matchAll(/\]\((https:\/\/[^\s)]+)\)/g)].map(m=>m[1]);
       if(!links.some(publication))continue;
       for(const url of links){
         const id=url.match(/^https:\/\/(?:x|twitter)\.com\/\w+\/status\/(\d{17,20})\b/i)?.[1];
-        if(wasPosted(id,day))ids.push(id);
+        if(id)add(id,3);
       }
     }
-    return ids;
   }
-  // AINews is an index only. Never take dates, popularity or summaries from other social networks.
-  async function newsPosts(day,today,signal){
-    const repo='smol-ai/ainews-web-2025',path='src/content/issues';
-    const data=await read('https://api.github.com/repos/'+repo+'/git/trees/main:'+path,signal);
-    const files=data.tree.map(t=>t.path).filter(file=>/^\d\d-\d\d-\d\d-[\w.-]+\.md$/.test(file)
-      &&[day,today].some(d=>file.startsWith(d.slice(2)+'-'))).slice(-2);
-    const posts=new Map();
-    for(const file of files){
-      const md=await read(raw+repo+'/main/'+path+'/'+file,signal,true);
-      for(const line of md.split(/^# AI Reddit/im)[0].split('\n')){
-        const rank=/\b(?:arxiv|papers?|blog(?:s|post)?|preprint|technical report|write.?up|study|survey|research blog)\b/i.test(line)?2:
-          /\b(?:benchmarks?|dataset[s]?|fine.?tuning|post.?training|experiments?|new method|ablation|scaling laws?)\b/i.test(line)?1:0;
-        if(!rank)continue;
-        for(const [,id] of line.matchAll(/https:\/\/(?:x|twitter)\.com\/\w+\/status\/(\d{17,20})\b/gi)){
-          // X IDs encode the post time. Recheck created_timestamp on the original post below.
-          if(wasPosted(id,day))posts.set(id,Math.max(posts.get(id)||0,rank));
-        }
-      }
+  function newsPosts(md,add){
+    for(const line of md.split(/^# AI Reddit/im)[0].split('\n')){
+      const priority=/\b(?:arxiv|papers?|blog(?:s|post)?|preprint|technical report|write.?up|study|survey|research blog)\b/i.test(line)?2:
+        /\b(?:benchmarks?|dataset[s]?|fine.?tuning|post.?training|experiments?|new method|ablation|scaling laws?)\b/i.test(line)?1:0;
+      if(!priority)continue;
+      for(const [,id] of line.matchAll(/https:\/\/(?:x|twitter)\.com\/\w+\/status\/(\d{17,20})\b/gi))add(id,priority);
     }
-    return [...posts.keys()].sort((a,b)=>posts.get(b)-posts.get(a)).slice(0,10);
   }
   const byLikes=(a,b)=>b.likes-a.likes||a.id.localeCompare(b.id);
-  function rank(items){
+  function rank(items,weekly){
     const links=new Set(),unique=[];
     for(const item of [...items].sort(byLikes)){
       const ref=item.url?.replace(/\/$/,'');
@@ -1568,118 +1591,116 @@ restore();
       if(first[i])mixed.push(first[i]);
       if(second[i])mixed.push(second[i]);
     }
-    return mixed.concat(unique.filter(x=>x.kind==='post')).slice(0,24);
+    const result=mixed.concat(unique.filter(x=>x.kind==='post'));
+    return weekly?result:result.slice(0,24);
   }
   async function workers(queue,n,signal,fn){
     await Promise.all(Array.from({length:n},async()=>{
       while(queue.length&&!signal.aborted)await fn(queue.shift());
     }));
   }
-  async function collect(day,today,outerSignal,saved){
-    const discovery=new AbortController(),signal=discovery.signal;
-    const items=new Map((saved?.items||[]).map(p=>[p.id,p])),seen=new Set();
+  function qualifies(item,range){
+    return item&&validId(item.id)&&validHandle(item.handle)&&Number.isSafeInteger(item.likes)
+      &&item.likes>=range.minimum&&!(item.rounded&&item.likes===range.minimum)
+      &&Number.isFinite(item.ts)&&Math.abs(item.ts)<=8640000000000000&&range.includes(londonDay(item.ts));
+  }
+  async function collect(range,signal,initial,progress){
+    const {today,dates,weekly,minimum}=range;
+    const items=new Map(initial.map(item=>[item.id,item])),seen=new Set(),candidates=new Map();
+    const watch=new Set();
     let ok=0,missed=0;
-    // Save IDs of today's linked works so that tomorrow we can check their updated counts
-    // even if they have already dropped off the latest profile pages.
-    const priorIds=Array.isArray(cache?.watch)?cache.watch.filter(validId):[];
-    const queued=new Set(priorIds.filter(id=>wasPosted(id,today)));
-    const previousIds=priorIds.filter(id=>wasPosted(id,day));
-    const requested=new Set();
-    const ranked=()=>rank(items.values());
-    function progress(){
-      if(!signal.aborted&&!saved&&items.size){
-        show(ranked());status.textContent='Checking X posts…';
+    const ranked=()=>rank(items.values(),weekly);
+    const attempt=async fn=>{try{await fn()}catch{missed++}};
+    function add(id,priority,title){
+      if(!validId(id)||!range.includes(postDay(id)))return;
+      const before=candidates.get(id);
+      candidates.set(id,{id,priority:Math.max(before?.priority||0,priority),title:title||before?.title});
+    }
+    // Keep checking saved links even when an account posts enough to push them off its timeline.
+    for(const item of initial)add(item.id,4,item.title);
+    for(const cache of [caches.day,caches.week]){
+      for(const id of Array.isArray(cache?.watch)?cache.watch:[]){
+        if(postDay(id)===today)watch.add(id);
+        if(range.includes(postDay(id))){watch.add(id);add(id,2)}
       }
     }
     function record(row,live){
       if(!row||!validId(row.id)||!Number.isSafeInteger(row.likes)||row.likes<0)return;
-      if(!live&&(seen.has(row.id)||items.get(row.id)?.likes>=row.likes))return;
-      if(live){seen.add(row.id);items.delete(row.id)}
-      if(row.likes<minimum)return;
-      const item=select(row,day);
-      if(item)items.set(item.id,{...item,rounded:!!row.rounded});
-    }
-    async function snapshot(){
-      const data=await read(raw+'AIDASLab/AIDAS-Paper-Digest/main/papers/twitter-feed.json',signal);
-      if(!Array.isArray(data?.signals)||!Number.isFinite(Date.parse(data.generatedAt))||londonDay(Date.parse(data.generatedAt))<day)throw Error('Old feed');
-      return data.signals.map(t=>({id:t.id,handle:t.handle,text:t.text,urls:t.urls,ts:Date.parse(t.createdAt),likes:t.metrics?.like_count}));
-    }
-    async function digest(date){
-      return digestRows(await read(raw+'theodoruszq/x-digest/main/content/'+date+'.md',signal,true));
+      if(live){
+        seen.add(row.id);items.delete(row.id);
+        if(row.likes<minimum)return;
+      }else if(seen.has(row.id))return;
+      const item=select(row,range);
+      if(!item)return;
+      if(!live){
+        // Prioritize popular candidates, but also check whether older posts have gained likes.
+        add(row.id,row.likes>=minimum?5:1,row.title);
+        if(items.has(row.id))return;
+      }
+      item.rounded=!!row.rounded;
+      if(qualifies(item,range))items.set(item.id,item);
     }
     async function timeline(handle){
       const data=await read(fx+'profile/'+handle+'/statuses',signal);
       if(data?.code!==200||!Array.isArray(data.results))throw Error('Timeline unavailable');
-      const before=items.size;
       for(const t of data.results){
-        // A lab can reshare the author's paper. Only the original post, author, likes and date count.
         const owner=t.reposted_by||t.author;
         if(owner?.screen_name?.toLowerCase()!==handle.toLowerCase())continue;
         const row=fromX(t);
         if(!row||!Number.isFinite(row.ts)||Math.abs(row.ts)>8640000000000000||(t.reposted_by&&!linkFor(row)))continue;
-        if(londonDay(row.ts)===today&&wasPosted(row.id,today)&&linkFor(row))queued.add(row.id);
+        if(londonDay(row.ts)===today&&postDay(row.id)===today&&linkFor(row))watch.add(row.id);
         record(row,true);
       }
-      ok++;
-      if(before!==items.size)progress();
+      ok++;progress(ranked);
     }
-    async function checkPost(id,title){
-      if(seen.has(id)||requested.has(id))return;
-      requested.add(id);
+    async function checkPost({id,title}){
+      if(seen.has(id))return;
       const {status:t}=await read(fx+'status/'+id,signal);
       if(t?.id!==id||!Number.isSafeInteger(t.likes))throw Error('Post unavailable');
       const row=fromX(t);
       if(!row){seen.add(id);items.delete(id);return}
       record({...row,title:row.title||title},true);ok++;
     }
-    const attempt=async fn=>{try{await fn()}catch{missed++}};
-    async function supplement(){
-      const feeds=await Promise.allSettled([digest(today),digest(day),snapshot()]),candidates=new Map();
-      for(const feed of feeds){
-        if(feed.status==='rejected'){missed++;continue}
-        ok++;
-        for(const row of feed.value){
-          if(!select(row,day))continue;
-          candidates.set(row.id,row);record(row,false);
+    async function snapshot(){
+      const data=await read(raw+'AIDASLab/AIDAS-Paper-Digest/main/papers/twitter-feed.json',signal);
+      if(!Array.isArray(data?.signals)||!Number.isFinite(Date.parse(data.generatedAt))||londonDay(Date.parse(data.generatedAt))<range.first)throw Error('Old feed');
+      for(const t of data.signals)record({id:t.id,handle:t.handle,text:t.text,urls:t.urls,ts:Date.parse(t.createdAt),likes:t.metrics?.like_count},false);
+      ok++;
+    }
+    async function archives(){
+      const repo='smol-ai/ainews-web-2025',path='src/content/issues';
+      // Include today's files since a roundup often appears the morning after the post.
+      const queue=[snapshot,async()=>{
+        const index=await read('https://api.github.com/repos/'+repo+'/git/trees/main:'+path,signal);
+        for(const {path:file} of index.tree){
+          if(!/^\d\d-\d\d-\d\d-[\w.-]+\.md$/.test(file)||!dates.some(d=>file.startsWith(d.slice(2)+'-')))continue;
+          queue.push(async()=>newsPosts(await read(raw+repo+'/main/'+path+'/'+file,signal,true),add));
         }
+      }];
+      for(const date of dates){
+        queue.push(async()=>{
+          const md=await read(raw+'theodoruszq/x-digest/main/content/'+date+'.md',signal,true);
+          for(const row of digestRows(md))record(row,false);
+          ok++;progress(ranked);
+        });
+        queue.push(async()=>briefPosts(await read(raw+'nihalnihalani/new-stuff/main/briefs/'+date+'.md',signal,true),add));
       }
-      progress();
-      const queue=[...candidates.keys()].filter(id=>!seen.has(id)).slice(0,7);
-      await workers(queue,2,signal,id=>attempt(()=>checkPost(id,candidates.get(id).title)));
+      await workers(queue,4,signal,attempt);
+      const posts=[...candidates.values()].filter(p=>!seen.has(p.id)).sort((a,b)=>b.priority-a.priority);
+      const total=posts.length;let checked=0;
+      await workers(posts,4,signal,async post=>{
+        await attempt(()=>checkPost(post));
+        progress(ranked,++checked,total);
+      });
     }
-    async function roundup(){
-      const indexes=await Promise.allSettled([newsPosts(day,today,signal),briefPosts(today,day,signal),briefPosts(day,day,signal)]);
-      const ids=new Set();
-      for(const result of indexes){
-        if(result.status==='fulfilled')for(const id of result.value)ids.add(id);
-        else missed++;
-      }
-      const pending=id=>!seen.has(id)&&!requested.has(id);
-      const carry=previousIds.filter(pending);
-      // Vary the carry-over checks each half hour to cover older links without a burst of requests.
-      const offset=carry.length?Math.floor(Date.now()/ttl)*5%carry.length:0;
-      const recent=carry.slice(offset).concat(carry.slice(0,offset)).slice(0,5);
-      const candidates=[...new Set([...recent,...[...ids].filter(pending)])].slice(0,18);
-      await workers(candidates,3,signal,id=>attempt(()=>checkPost(id)));
-      progress();
-    }
-    // Stop discovery in time to look up abstracts. A metadata failure must never hide a qualifying post.
-    const stop=()=>discovery.abort();
-    outerSignal.addEventListener('abort',stop,{once:true});
-    const deadline=setTimeout(stop,19000);
-    try{
-      await Promise.all([workers([...labs],4,signal,h=>attempt(()=>timeline(h))),attempt(supplement),attempt(roundup)]);
-    }finally{
-      clearTimeout(deadline);outerSignal.removeEventListener('abort',stop);
-    }
+    await Promise.all([workers([...labs],4,signal,h=>attempt(()=>timeline(h))),attempt(archives)]);
     if(!ok)throw Error('All sources unavailable');
     const results=ranked();
-    // Use public paper metadata only after the X date and like checks. No Hugging Face votes.
-    const papers=results.filter(item=>item.paperId).slice(0,10);
-    await workers(papers,3,outerSignal,async item=>{
-      const prior=saved?.items.find(p=>p.paperId===item.paperId&&p.enriched);
+    const papers=results.filter(item=>item.paperId);
+    await workers(papers,3,signal,async item=>{
+      const prior=initial.find(p=>p.paperId===item.paperId&&p.enriched);
       try{
-        const p=prior||await read('https://huggingface.co/api/papers/'+item.paperId,outerSignal);
+        const p=prior||await read('https://huggingface.co/api/papers/'+item.paperId,signal);
         if(!prior&&p.id!==item.paperId)return;
         const title=clean(p.title),summary=clean(p.ai_summary)||clean(p.summary);
         if(title)item.title=shorten(title,150);
@@ -1688,23 +1709,30 @@ restore();
         item.enriched=!!(title&&summary);
       }catch{}
     });
-    return {day,at:Date.now(),items:results,watch:[...previousIds.slice(-30),...[...queued].slice(-30)],partial:missed>0||signal.aborted||outerSignal.aborted,archived:results.some(item=>!seen.has(item.id))};
+    return {day:range.last,at:Date.now(),items:results,watch:[...watch],partial:missed>0||signal.aborted,archived:results.some(item=>!seen.has(item.id))};
   }
   function newLink(url,label){
     const link=element('a',label);link.href=url;link.target='_blank';link.rel='noopener noreferrer';return link;
   }
-  let feed=[],kind='all',expanded=false;
+  let mode=location.hash==='#weekly'?'week':'day',range,request,feed=[],kind='all',expanded=false,retryAt=0;
+  const caches={};
+  for(const [name,id] of [['day',key],['week',key+'-week']]){
+    try{
+      const saved=JSON.parse(localStorage.getItem(id));
+      if(Array.isArray(saved?.items)&&Number.isFinite(saved.at))caches[name]=saved;
+    }catch{}
+  }
   function show(items){
     feed=items;
     filters.hidden=!items.length;
     for(const button of filters.querySelectorAll('button')){
-      const type=button.dataset.kind,count=type==='all'?feed.length:feed.filter(p=>p.kind===type).length;
+      const type=button.dataset.kind,count=type==='all'?items.length:items.filter(p=>p.kind===type).length;
       button.textContent={all:'All',paper:'Papers',blog:'Blogs'}[type]+' '+count;
       button.setAttribute('aria-pressed',String(kind===type));
     }
     list.replaceChildren();topics.replaceChildren();topics.hidden=true;
     const matches=kind==='all'?items:items.filter(p=>p.kind===kind);
-    more.hidden=matches.length<=6;
+    more.hidden=range.weekly||matches.length<=6;
     more.textContent=expanded?'Show fewer':'Show '+Math.max(0,matches.length-6)+' more';
     more.setAttribute('aria-expanded',String(expanded));
     if(items.length&&!matches.length){
@@ -1712,9 +1740,8 @@ restore();
       topics.hidden=false;return;
     }
     const counts=new Map();
-    for(const item of expanded?matches:matches.slice(0,6)){
+    for(const item of range.weekly||expanded?matches:matches.slice(0,6)){
       const {id,handle,title,tag,likes,summary}=item;
-      if(!validId(id)||!validHandle(handle)||!Number.isSafeInteger(likes)||likes<minimum)continue;
       const work=publication(item.url),post='https://x.com/'+handle+'/status/'+id;
       const li=element('li'),meta=element('span');
       li.className='research-paper';meta.className='likes';
@@ -1722,7 +1749,12 @@ restore();
       if(work)headline.title='Read on '+new URL(work.url).hostname;
       const attribution=newLink(post,'@'+handle+' · '+(item.rounded?'≈':'')+likes.toLocaleString('en-GB')+' likes');
       attribution.title='View original post on X';
-      meta.append(attribution,element('strong',work?.label||'X post'));
+      const label=element('strong',work?.label||'X post');
+      if(range.weekly){
+        const time=element('time',shortDate.format(item.ts));time.dateTime=londonDay(item.ts);
+        label.prepend(time,makeText(' · '));
+      }
+      meta.append(attribution,label);
       li.append(headline,meta);
       if(summary)li.append(element('p',summary));list.append(li);
       counts.set(tag,(counts.get(tag)||0)+1);
@@ -1732,42 +1764,84 @@ restore();
       topics.append(element('strong','Topics'),makeText(' · '+tags.join(' · ')));topics.hidden=false;
     }
   }
+  function topOfList(){
+    const side=panel.parentElement;
+    const offset=panel.getBoundingClientRect().top;
+    if(getComputedStyle(side).display==='contents'){
+      if(offset<0)panel.scrollIntoView({block:'start'});
+    }else side.scrollTop+=Math.min(0,offset-side.getBoundingClientRect().top);
+  }
+  function choosePeriod(next){
+    if(next===mode)return;
+    topOfList();mode=next;update();
+  }
+  periods.onclick=e=>{
+    const button=e.target.closest('button');
+    if(!button)return;
+    choosePeriod(button.id==='weekly'?'week':'day');
+    history.replaceState(history.state,'','#'+button.id);
+  };
+  window.addEventListener('hashchange',()=>choosePeriod(location.hash==='#weekly'?'week':'day'));
   filters.onclick=e=>{
     const type=e.target.dataset.kind;
     if(!type)return;
-    kind=type;expanded=false;show(feed);
+    topOfList();kind=type;expanded=false;show(feed);
   };
-  more.onclick=()=>{expanded=!expanded;show(feed);if(!expanded)filters.scrollIntoView({block:'nearest'})};
-  function caption(snapshot,failed=false){
+  more.onclick=()=>{expanded=!expanded;show(feed);if(!expanded)topOfList()};
+  function caption(snapshot){
     const time=new Date(snapshot.at).toLocaleTimeString('en-GB',{timeZone:'Europe/London',hour:'2-digit',minute:'2-digit'});
-    if(failed)return 'Offline or feeds unavailable. Last checked at '+time+' London time.';
     const note=snapshot.items.length?(snapshot.archived?'Some counts are from earlier checks. ':''):'No matching posts in the available feeds yet. ';
     return note+(snapshot.partial?'Partial coverage · ':'')+'Checked '+time+' London time.';
   }
-  let cache,dayOnScreen,request,retryAt=0;
-  try{cache=JSON.parse(localStorage.getItem(key))}catch{}
-  async function update(force=false){
-    const today=londonDay(Date.now()),day=previous(today);
-    const saved=cache?.day===day&&Array.isArray(cache.items)&&Number.isFinite(cache.at)?cache:null;
-    if(day!==dayOnScreen){
-      dayOnScreen=day;retryAt=0;kind='all';expanded=false;
-      el('researchDate').textContent=formatDate(new Date(day+'T12:00:00Z'),{month:'short',day:'numeric',year:'numeric',timeZone:'Europe/London'})+' · AI on X · 100+ likes';
-      show(saved?.items||[]);status.textContent=saved?caption(saved):'Loading X posts…';
+  function seed(range){
+    // Reuse overlapping days only within the current period. Remove duplicates after filtering by date.
+    const posts=new Map();
+    for(const cache of Object.values(caches).sort((a,b)=>a.at-b.at)){
+      for(const item of cache.items)if(qualifies(item,range))posts.set(item.id,item);
     }
-    if(request?.day===day||(!force&&(Date.now()<retryAt||(saved&&Date.now()-saved.at<ttl))))return;
-    request?.controller.abort();
-    const job={day,controller:new AbortController()};request=job;refresh.disabled=true;
-    status.textContent=saved?'Checking X likes…':'Loading X posts…';
-    const timeout=setTimeout(()=>job.controller.abort(),25000);
+    return rank(posts.values(),range.weekly);
+  }
+  async function update(force=false){
+    const today=londonDay(Date.now()),weekly=mode==='week';
+    const changed=range?.today!==today||range.weekly!==weekly;
+    if(changed){
+      request?.controller.abort();request=null;refresh.disabled=false;
+      if(range?.today!==today)recent.clear();
+      range=periodFor(weekly,today);retryAt=0;kind='all';expanded=false;
+      el('researchDate').textContent=dateLabel(range);
+      el('weekly').setAttribute('aria-pressed',String(weekly));
+      el('yesterday').setAttribute('aria-pressed',String(!weekly));
+    }
+    const saved=caches[mode]?.day===range.last?caches[mode]:null;
+    if(changed){
+      show(saved?saved.items.filter(row=>qualifies(row,range)):seed(range));
+      status.textContent=saved?caption(saved):'Loading X posts…';
+    }
+    if(request||(!force&&(Date.now()<retryAt||(saved&&Date.now()-saved.at<ttl))))return;
+    for(const [path,hit] of recent)if(force||Date.now()-hit.at>=ttl)recent.delete(path);
+    const job={controller:new AbortController()};request=job;refresh.disabled=true;
+    const initial=feed;
+    status.textContent=weekly?'Checking seven days of X posts…':'Checking X posts…';
+    let lastPaint=0;
+    const progress=(ranked,checked,total)=>{
+      if(request!==job||job.controller.signal.aborted||Date.now()-lastPaint<1400)return;
+      if(checked)status.textContent='Checking X posts · '+checked+' of '+total;
+      if(!saved){
+        const rows=ranked();
+        if(rows.length)show(rows);
+      }
+      lastPaint=Date.now();
+    };
+    const timeout=setTimeout(()=>job.controller.abort(),weekly?90000:30000);
     try{
-      const next=await collect(day,today,job.controller.signal,saved);
+      const next=await collect(range,job.controller.signal,initial,progress);
       if(request!==job)return;
-      cache=next;retryAt=0;show(cache.items);status.textContent=caption(cache);
-      try{localStorage.setItem(key,JSON.stringify(cache))}catch{}
+      caches[mode]=next;retryAt=0;show(next.items);status.textContent=caption(next);
+      try{localStorage.setItem(range.key,JSON.stringify(next))}catch{}
     }catch{
       if(request===job){
         retryAt=Date.now()+5*60*1000;
-        status.textContent=saved?caption(saved,true):'X feeds unavailable. Retrying automatically.';
+        status.textContent=feed.length?'Feeds unavailable. Showing saved posts.':'X feeds unavailable. Retrying automatically.';
       }
     }finally{
       clearTimeout(timeout);
