@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js; style-src 'unsafe-inline' https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css; font-src https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/fonts/; connect-src https://api.github.com https://huggingface.co/api/daily_papers; form-action 'none'; base-uri 'none'; img-src blob:">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js; style-src 'unsafe-inline' https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css; font-src https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/fonts/; connect-src https://api.github.com https://api.fxtwitter.com/2/ https://raw.githubusercontent.com/theodoruszq/x-digest/main/content/ https://raw.githubusercontent.com/AIDASLab/AIDAS-Paper-Digest/main/papers/twitter-feed.json; form-action 'none'; base-uri 'none'; img-src blob:">
 <title>Daily Progress · Journal</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossorigin="anonymous">
 <style>
@@ -46,8 +46,10 @@
 #researchDate{margin:.25rem 0 .6rem;font-size:.77rem}
 #researchTopics{margin:.5rem 0;font-size:.84rem}
 #researchPapers{list-style:none;padding:0}.research-paper{padding:.65rem 0;border-top:1px solid var(--edge)}
-.research-paper a{font:600 1rem/1.3 var(--serif)}.research-paper .votes{display:block;color:var(--rust);font:600 .75rem var(--sans);margin:.25rem 0}
-.research-paper p{font-size:.85rem;line-height:1.45}#researchState{font-size:.78rem}#researchSource{font-size:.78rem}
+.research-paper{overflow-wrap:anywhere}.research-paper>a{display:block;font:600 1rem/1.3 var(--serif);text-decoration:none}.research-paper>a:hover{text-decoration:underline}
+.research-paper .likes{display:flex;align-items:baseline;gap:.3rem;flex-wrap:wrap;color:var(--rust);font:600 .75rem var(--sans);margin:.25rem 0}.research-paper .likes a{margin-left:auto;font-weight:500}
+.side .research-paper p{font-size:.84rem;line-height:1.45}#researchState{font-size:.77rem;margin:.35rem 0}
+.side #researchInfo{padding:0;border:0}.side #researchInfo summary,.side #researchInfo p{font-size:.77rem;color:var(--muted)}.side #researchInfo p{margin:.4rem 0}
 .figure-tools{display:flex;flex-wrap:wrap;gap:.35rem;margin-top:.25rem}.figure-tools button{font:500 .76rem var(--sans);min-height:26px;padding:2px 7px;color:var(--muted)}.atom-caret{white-space:pre-wrap}
 #formatBar{display:flex;align-items:center;flex-wrap:wrap;gap:4px;margin:12px 0 0;padding:6px 0;border-top:1px solid var(--edge);font:500 .85rem var(--sans)}#formatBar select{max-width:100%;font:inherit;color:var(--ink);background:var(--paper);border:1px solid var(--edge);border-radius:5px;padding:4px;min-height:32px}#formatBar button{min-height:32px;min-width:32px;border:1px solid transparent;background:transparent;padding:3px 7px}#formatBar button:hover,#formatBar button[aria-pressed=true]{background:var(--rust-soft);color:var(--rust)}#formatBar .glyph{font:1.12rem Georgia,serif}#formatBar button:focus-visible,#formatBar select:focus-visible{outline:2px solid var(--rust)}
 .note-editor{margin-top:0;font:1.17rem/1.75 var(--serif);font-kerning:normal}.note-editor[data-reading-font=sans]{font-family:var(--sans)}.note-editor[data-reading-font=mono]{font-family:var(--mono)}.note-editor[data-reading-size=compact]{font-size:1.05rem}.note-editor[data-reading-size=large]{font-size:1.36rem}.note-editor hr{border:0;border-top:1px solid var(--edge);margin:.7em 0}.note-editor ins{text-decoration:underline;text-underline-offset:.12em}
@@ -138,7 +140,10 @@
 </template>
 <section aria-label="Journal calendar"><h3>Calendar</h3><div class="month-nav"><strong id="calendarMonth"></strong><div class="date-nav"><button id="previousMonth" aria-label="Previous month">‹</button><button id="nextMonth" aria-label="Next month">›</button></div></div><div id="calendar" class="cal"></div><div class="datejump"><label for="date" class="sr">Entry date</label><input id="date" type="date"><button id="todayButton">Today</button></div></section>
 <section aria-labelledby="researchHeading"><div class="research-heading"><h3 id="researchHeading">Yesterday’s research</h3><button type="button" id="researchRefresh" aria-label="Refresh yesterday’s research">Refresh</button></div>
-<p id="researchDate"></p><p id="researchTopics" hidden></p><ul id="researchPapers"></ul><p id="researchState" role="status"></p><a id="researchSource" target="_blank" rel="noopener noreferrer">Hugging Face Daily Papers ↗</a></section>
+<p id="researchDate"></p><p id="researchTopics" hidden></p><ul id="researchPapers"></ul><p id="researchState" role="status"></p><details id="researchInfo"><summary>About this X feed</summary>
+<p>Selected CS and AI posts from yesterday in London, with at least 100 likes each. Up to six posts, with research articles first, then ranked by likes. Topics are matched by keyword.</p>
+<p>Public posts via <a href="https://docs.fxembed.com/" target="_blank" rel="noopener noreferrer">FxTwitter</a>, <a href="https://github.com/theodoruszq/x-digest" target="_blank" rel="noopener noreferrer">X Digest</a> and <a href="https://github.com/AIDASLab/AIDAS-Paper-Digest" target="_blank" rel="noopener noreferrer">AIDAS</a>. Coverage is selective. Counts may lag.</p>
+<p>Checks automatically every 30 minutes while visible and on return. No sign-in or API key needed.</p></details></section>
 </aside></div></main>
 <script>
 'use strict';
@@ -1372,86 +1377,212 @@ const promptShelf=(()=>{
 
 openDay(selected);
 restore();
-// Daily Papers runs independently of the journal and its GitHub connection.
+// Public X posts only. No journal data or GitHub credentials go to the research feeds.
 (()=>{
-  const CACHE='daily-progress-research-v1',ttl=30*60*1000,minVotes=100;
-  const source=el('researchSource'),status=el('researchState'),papers=el('researchPapers'),topics=el('researchTopics'),refresh=el('researchRefresh');
-  let cache,dayOnScreen,request;
-  try{cache=JSON.parse(localStorage.getItem(CACHE))}catch{}
-  function show(items){
-    papers.replaceChildren();topics.hidden=true;topics.textContent='';
-    const counts=new Map(),candidates=[];
-    for(const item of items){
-      const li=element('li'),link=element('a',item.title),votes=element('span','↑ '+item.votes+' upvotes');
-      li.className='research-paper';votes.className='votes';
-      link.href='https://huggingface.co/papers/'+encodeURIComponent(item.id);link.target='_blank';link.rel='noopener noreferrer';
-      li.append(link,votes);if(item.summary)li.append(element('p',item.summary));papers.append(li);
-      const labels=new Set(item.tags.map(t=>t.toLowerCase()));
-      for(const key of labels)counts.set(key,(counts.get(key)||0)+1);
-    }
-    // Give recurring topics priority; represent each paper before adding its secondary tags.
-    const ranks=new Map();
-    for(const item of items)for(const [rank,tag] of item.tags.entries()){
-      const key=tag.toLowerCase(),previous=ranks.get(key);
-      if(previous===undefined){candidates.push(tag);ranks.set(key,rank)}
-      else ranks.set(key,Math.min(previous,rank));
-    }
-    candidates.sort((a,b)=>counts.get(b.toLowerCase())-counts.get(a.toLowerCase())||ranks.get(a.toLowerCase())-ranks.get(b.toLowerCase()));
-    if(candidates.length){
-      topics.append(element('strong','Topics'),makeText(' · '+candidates.slice(0,4).join(' · ')));topics.hidden=false;
-    }
+  const key='daily-progress-x-research-v1',ttl=30*60*1000,minimum=100;
+  const list=el('researchPapers'),topics=el('researchTopics'),status=el('researchState'),refresh=el('researchRefresh');
+  const fx='https://api.fxtwitter.com/2/',raw='https://raw.githubusercontent.com/';
+  const labs=['GoogleDeepMind','AnthropicAI','thinkymachines','OpenAI','allen_ai','rasbt','omarsar0','GoogleResearch','AIatMeta','huggingface','Alibaba_Qwen','MistralAI'];
+  const calendar=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/London',year:'numeric',month:'2-digit',day:'2-digit'});
+  const londonDay=ts=>calendar.format(ts).split('/').reverse().join('-');
+  const previous=day=>new Date(Date.parse(day+'T00:00:00Z')-86400000).toISOString().slice(0,10);
+  const validId=id=>typeof id==='string'&&/^\d{17,20}$/.test(id);
+  const validHandle=name=>typeof name==='string'&&/^[A-Za-z0-9_]{1,15}$/.test(name);
+  const clean=s=>typeof s==='string'?s.replace(/\[\[([^|\]]+)\|[^\]]*\]\]/g,'$1').replace(/https?:\/\/\S+/gi,'').replace(/&amp;/g,'&').replace(/\s+/g,' ').replace(/[\s→↗]+$/u,'').trim():'';
+  const shorten=(s,n)=>s.length<=n?s:s.slice(0,n-1).replace(/\s+\S*$/,'')+'…';
+  const subjects=[
+    ['AI safety',/\b(?:misalignment|alignment|safety|jailbreaks?|interpretability|risk report|red.teaming|oversight)\b/i],
+    ['Model training',/\b(?:reinforcement learning|rlhf|dpo|distillation|pre.?training|fine.?tuning|training|gradient|optimizers?|gguf)\b/i],
+    ['Agents',/\b(?:agents?|agentic|tool use|tool calling|autoresearch)\b/i],
+    ['Robotics',/\b(?:robotics?|vision.language.action|embodied AI)\b/i],
+    ['Vision & audio',/\b(?:multimodal|computer vision|diffusion|image generation|text.to.video|music model|audio|speech)\b/i],
+    ['Evaluation',/\b(?:benchmarks?|evals?|evaluation|reasoning|steerability|hallucinations?)\b/i],
+    ['Systems',/\b(?:inference|systems|latency|throughput|kernels?|compilers?|distributed computing|gpu|vram|quantization)\b/i],
+    ['Language models',/\b(?:llms?|transformers?|language models?|gpt-?\d|qwen\d*|nlp|foundation models?)\b/i],
+    ['AI for science',/\b(?:physics|science|biology|proteins?|power grid|weather prediction)\b/i],
+    ['Algorithms',/\b(?:algorithms?|complexity|cryptography|graph theory|data structures?)\b/i],
+    ['Human–AI interaction',/\b(?:human.ai|human.computer|user study|hci)\b/i],
+    ['Machine learning',/\b(?:ai models?|neural networks?|machine learning|deep learning|datasets?|generative ai|open weights?)\b/i]
+  ];
+  function subject(text){
+    if(/\b(?:we.re hiring|apply now|job openings?|salary|salaries|job offer|recruiting|location.based pay|podcasts?|giveaway|webinar|sign up|masterclass|share price|funding round|waitlist)\b/i.test(text))return;
+    const paper=/\b(?:arxiv|openreview|paper[s]?|preprint|research|study|benchmark[s]?|datasets?|technical report|risk report|neurips|icml|iclr|cvpr|acl)\b/i.test(text);
+    const tag=subjects.find(([,re])=>re.test(text))?.[0];
+    if(!paper&&!/\b(?:models?|llms?|architecture|training|fine.tune|inference|algorithms?|evals?|steerability|transformer[s]?|open.weight[s]?|open.sourc\w*|we (?:show|find|introduce))\b/i.test(text))return;
+    return tag||(paper&&/\b(?:ai|ml|cs|computing|software|models?|arxiv|openreview|neurips|icml|iclr|cvpr|acl)\b/i.test(text)?'CS research':'');
   }
-  async function fetchDigest(day,signal){
-    const picked=new Map(),seen=new Set();
-    for(let page=0;;page++){
-      const response=await fetch('https://huggingface.co/api/daily_papers?date='+day+'&limit=100&p='+page,{credentials:'omit',referrerPolicy:'no-referrer',signal});
-      if(!response.ok)throw Error('Feed unavailable');
-      const rows=await response.json();if(!Array.isArray(rows))throw Error('Unexpected feed');
-      const before=seen.size;
-      for(const row of rows){
-        const p=row?.paper;if(typeof p?.id!=='string'||seen.has(p.id))continue;
-        seen.add(p.id);
-        if(p.submittedOnDailyAt&&p.submittedOnDailyAt.slice(0,10)!==day)continue;
-        if(!Number.isFinite(p.upvotes)||p.upvotes<minVotes||!p.title)continue;
-        const abstract=(p.summary||'').replace(/\s+/g,' ').trim();
-        const sentence=abstract.match(/^.*?[.!?](?:\s|$)/)?.[0].trim()||abstract;
-        const summary=p.ai_summary||sentence;
-        const tags=(Array.isArray(p.ai_keywords)?p.ai_keywords:[]).filter(t=>typeof t==='string'&&t.trim()).map(t=>t.trim());
-        picked.set(p.id,{id:p.id,title:p.title,votes:p.upvotes,summary,tags});
+  function article(url){
+    try{
+      const u=new URL(url);
+      if(u.protocol==='https:'&&!u.username&&!u.password&&!u.port&&u.pathname!=='/'&&/^(?:www\.)?(?:arxiv\.org|openreview\.net|aclanthology\.org|proceedings\.mlr\.press|anthropic\.com|deepmind\.google|research\.google|openai\.com|ai\.meta\.com|thinkingmachines\.ai|allenai\.org)$/.test(u.hostname))return u.href;
+    }catch{}
+  }
+  function select(row,day){
+    const {id,handle,likes,ts}=row;
+    if(!validId(id)||!validHandle(handle)||!Number.isFinite(ts)||Math.abs(ts)>8640000000000000||londonDay(ts)!==day)return;
+    const text=clean(row.text),headline=clean(row.title),tag=subject(headline+' '+text+' '+(row.url||''));
+    if(!tag||text.length<15||/^RT @/i.test(text))return;
+    // Keep full sentences when they fit in the narrow sidebar.
+    const first=text.split(/(?<=[.!?])\s+/)[0];
+    const lead=(headline||first).split(/: | — | – /)[0];
+    const split=(headline||first).length>95&&lead.length>=23&&lead.length<=(headline||first).length-15&&lead.length<=110;
+    const title=split?lead:shorten(headline||first,115);
+    const body=(headline?text:text.slice(first.length).trim()).replace(/\s*(?:find out more|learn more|read more|read the paper)[:.]?$/i,'');
+    let summary=body.match(/^.{45,205}[.!?](?:\s|$)/u)?.[0].trim()||shorten(body,175);
+    if(split){
+      const detail=(headline||text).slice(lead.length).replace(/^[: –—]+/,'').trim();
+      if(detail.length>30)summary=shorten(detail.charAt(0).toUpperCase()+detail.slice(1),180);
+    }
+    const url=article(row.url);
+    const priority=url||tag==='AI for science'||/\b(?:preprint|paper[s]?|arxiv|openreview|study|dataset|technical report|we (?:show|demonstrate|evaluate|propose))\b/i.test(headline+' '+text);
+    return {id,handle,ts,likes,tag,title,summary:summary===title?'':summary,url,priority:!!priority};
+  }
+  function fromX(t){
+    if(t?.type!=='status'||t.reposted_by||t.replying_to||t.possibly_sensitive)return;
+    const url=t.text?.match(/https?:\/\/(?:www\.)?(?:arxiv\.org|openreview\.net|aclanthology\.org)\/[^\s]+/)?.[0]||t.card?.url;
+    return {id:t.id,handle:t.author?.screen_name,ts:t.created_timestamp*1000,likes:t.likes,text:t.text,title:t.card?.title,url};
+  }
+  // The two indexes are published independently. Always filter on the post's own timestamp.
+  function digestRows(md){
+    const out=[];
+    for(const match of md.matchAll(/^\*\*(.+?)\*\* · \[Original\]\(https:\/\/(?:x|twitter)\.com\/(\w+)\/status\/(\d+)\) · ♥ ([\d.,]+)([kKmM]?) · (\S+)((?:\r?\n>[^\n]*)*)/gm)){
+      const [,title,handle,id,count,unit,created,body]=match;
+      const likes=Number(count.replaceAll(',',''))*({k:1000,m:1000000}[unit.toLowerCase()]||1);
+      out.push({id,handle,ts:Date.parse(created),likes,rounded:!!unit,title,text:body.replace(/^> */gm,' ')});
+    }
+    if(!out.length)throw Error('Digest format');
+    return out;
+  }
+  async function read(path,signal,markdown=false){
+    const response=await fetch(path,{signal,credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',cache:'no-cache'});
+    if(!response.ok)throw Error('Feed unavailable');
+    return markdown?response.text():response.json();
+  }
+  async function collect(day,today,signal,saved){
+    const items=new Map((saved?.items||[]).map(p=>[p.id,p])),seen=new Set();
+    let ok=0,missed=0;
+    const ranked=()=>[...items.values()].sort((a,b)=>Number(b.priority)-Number(a.priority)||b.likes-a.likes||a.id.localeCompare(b.id)).slice(0,6);
+    function record(row,live){
+      if(!row||!validId(row.id)||!Number.isSafeInteger(row.likes)||row.likes<0)return;
+      if(!live&&(seen.has(row.id)||items.get(row.id)?.likes>=row.likes))return;
+      if(live){
+        seen.add(row.id);items.delete(row.id);
       }
-      if(seen.size===before||!response.headers.get('link')?.includes('rel="next"'))break;
+      if(row.likes<minimum)return;
+      const item=select(row,day);
+      if(item)items.set(item.id,{...item,rounded:!!row.rounded});
     }
-    return [...picked.values()].sort((a,b)=>b.votes-a.votes||a.title.localeCompare(b.title));
+    async function snapshot(){
+      const data=await read(raw+'AIDASLab/AIDAS-Paper-Digest/main/papers/twitter-feed.json',signal);
+      if(!Array.isArray(data?.signals)||!Number.isFinite(Date.parse(data.generatedAt))||londonDay(Date.parse(data.generatedAt))<day)throw Error('Old feed');
+      return data.signals.map(t=>({id:t.id,handle:t.handle,text:t.text,ts:Date.parse(t.createdAt),likes:t.metrics?.like_count}));
+    }
+    async function digest(date){
+      return digestRows(await read(raw+'theodoruszq/x-digest/main/content/'+date+'.md',signal,true));
+    }
+    async function timeline(handle){
+      const data=await read(fx+'profile/'+handle+'/statuses',signal);
+      if(data?.code!==200||!Array.isArray(data.results))throw Error('Timeline unavailable');
+      for(const t of data.results){
+        if(t.author?.screen_name?.toLowerCase()===handle.toLowerCase())record(fromX(t),true);
+      }
+      ok++;
+    }
+    async function supplement(){
+      const feeds=await Promise.allSettled([digest(today),digest(day),snapshot()]),candidates=new Map();
+      for(const feed of feeds){
+        if(feed.status==='rejected'){missed++;continue}
+        ok++;
+        for(const row of feed.value){
+          if(!select(row,day))continue;
+          candidates.set(row.id,row);record(row,false);
+        }
+      }
+      if(!signal.aborted&&items.size&&!saved){show(ranked());status.textContent='Checking X likes…'}
+      const queue=[...candidates.keys()].filter(id=>!seen.has(id)).slice(0,8);
+      // A public snapshot may be rounded, or the post may have crossed 100 likes since it was collected.
+      await workers(queue,2,async id=>{
+        const {status:t}=await read(fx+'status/'+id,signal);
+        if(t?.id!==id||!Number.isSafeInteger(t.likes))throw Error('Post unavailable');
+        const row=fromX(t);
+        if(!row){seen.add(id);items.delete(id);return}
+        record({...row,title:row.title||candidates.get(id)?.title},true);
+      });
+    }
+    async function workers(queue,n,fn){
+      await Promise.all(Array.from({length:n},async()=>{
+        while(queue.length&&!signal.aborted){
+          try{await fn(queue.shift())}catch{missed++}
+        }
+      }));
+    }
+    await Promise.all([workers([...labs],3,timeline),supplement()]);
+    if(!ok)throw Error('All sources unavailable');
+    const results=ranked();
+    return {day,at:Date.now(),items:results,partial:missed>0||signal.aborted,archived:results.some(item=>!seen.has(item.id))};
   }
-  function caption(snapshot,stale=false){
-    const time=new Date(snapshot.at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
-    return (snapshot.items.length?'':'No papers reached 100 upvotes. ')+(stale?'Refresh failed. Showing counts from ':'Votes checked at ')+time+'.';
+  function newLink(url,label){
+    const link=element('a',label);link.href=url;link.target='_blank';link.rel='noopener noreferrer';return link;
   }
+  function show(items){
+    list.replaceChildren();topics.replaceChildren();topics.hidden=true;
+    const counts=new Map();
+    for(const item of items){
+      const {id,handle,title,tag,likes,summary}=item;
+      if(!validId(id)||!validHandle(handle)||!Number.isSafeInteger(likes)||likes<minimum)continue;
+      const li=element('li'),meta=element('span','@'+handle+' · '+(item.rounded?'≈':'')+likes.toLocaleString('en-GB')+' likes');
+      li.className='research-paper';meta.className='likes';
+      const paper=article(item.url);
+      if(paper)meta.append(newLink(paper,'Read ↗'));
+      li.append(newLink('https://x.com/'+handle+'/status/'+id,title+' ↗'),meta);
+      if(summary)li.append(element('p',summary));list.append(li);
+      counts.set(tag,(counts.get(tag)||0)+1);
+    }
+    if(counts.size){
+      const tags=[...counts].sort((a,b)=>b[1]-a[1]).slice(0,4).map(([name])=>name);
+      topics.append(element('strong','Topics'),makeText(' · '+tags.join(' · ')));topics.hidden=false;
+    }
+  }
+  function caption(snapshot,failed=false){
+    const time=new Date(snapshot.at).toLocaleTimeString('en-GB',{timeZone:'Europe/London',hour:'2-digit',minute:'2-digit'});
+    if(failed)return 'Offline or feeds unavailable. Last checked at '+time+' London time.';
+    const note=snapshot.items.length?(snapshot.archived?'Some counts are from earlier checks. ':''):'No matching posts in the available feeds yet. ';
+    return note+(snapshot.partial?'Partial coverage · ':'')+'Checked '+time+' London time.';
+  }
+  let cache,dayOnScreen,request,retryAt=0;
+  try{cache=JSON.parse(localStorage.getItem(key))}catch{}
   async function update(force=false){
-    const yesterday=new Date();yesterday.setDate(yesterday.getDate()-1);
-    const day=dateId(yesterday),saved=cache?.day===day&&Array.isArray(cache.items)?cache:null;
+    const today=londonDay(Date.now()),day=previous(today);
+    const saved=cache?.day===day&&Array.isArray(cache.items)&&Number.isFinite(cache.at)?cache:null;
     if(day!==dayOnScreen){
-      dayOnScreen=day;
-      el('researchDate').textContent=formatDate(yesterday,{month:'short',day:'numeric',year:'numeric'})+' · AI & ML · 100+ upvotes';
-      source.href='https://huggingface.co/papers/date/'+day;
-      show(saved?.items||[]);status.textContent=saved?caption(saved):'Loading papers…';
+      dayOnScreen=day;retryAt=0;
+      el('researchDate').textContent=formatDate(new Date(day+'T12:00:00Z'),{month:'short',day:'numeric',year:'numeric',timeZone:'Europe/London'})+' · X (Twitter) · 100+ likes';
+      show(saved?.items||[]);status.textContent=saved?caption(saved):'Loading X posts…';
     }
-    if(request?.day===day||(!force&&saved&&Date.now()-saved.at<ttl))return;
+    if(request?.day===day||(!force&&(Date.now()<retryAt||(saved&&Date.now()-saved.at<ttl))))return;
     request?.controller.abort();
     const job={day,controller:new AbortController()};request=job;refresh.disabled=true;
+    status.textContent=saved?'Checking X likes…':'Loading X posts…';
     const timeout=setTimeout(()=>job.controller.abort(),25000);
     try{
-      const items=await fetchDigest(day,job.controller.signal);if(request!==job)return;
-      cache={day,at:Date.now(),items};show(items);status.textContent=caption(cache);
-      try{localStorage.setItem(CACHE,JSON.stringify(cache))}catch{}
+      const next=await collect(day,today,job.controller.signal,saved);
+      if(request!==job)return;
+      cache=next;retryAt=0;show(cache.items);status.textContent=caption(cache);
+      try{localStorage.setItem(key,JSON.stringify(cache))}catch{}
     }catch{
-      if(request===job)status.textContent=saved?caption(saved,true):'Couldn’t load the feed. Refresh to try again.';
+      if(request===job){
+        retryAt=Date.now()+5*60*1000;
+        status.textContent=saved?caption(saved,true):'X feeds unavailable. Retrying automatically.';
+      }
     }finally{
-      clearTimeout(timeout);if(request===job){request=null;refresh.disabled=false}
+      clearTimeout(timeout);
+      if(request===job){request=null;refresh.disabled=false;if(londonDay(Date.now())!==today)update()}
     }
   }
   refresh.onclick=()=>update(true);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)update()});
+  window.addEventListener('pageshow',()=>update());
+  window.addEventListener('online',()=>update(true));
   setInterval(()=>{if(!document.hidden)update()},60000);
   update();
 })();
