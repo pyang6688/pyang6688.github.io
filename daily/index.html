@@ -19,13 +19,30 @@
 .note-editor:focus-visible{outline:2px solid var(--rust)}
 .note-editor:empty:before{content:"Write a note or paste a screenshot…";color:var(--muted);pointer-events:none}
 .note-math,.note-passage{grid-template-columns:minmax(0,1fr) auto;column-gap:.35rem}
-.note-math{display:inline-grid;align-items:baseline;vertical-align:baseline;max-width:100%;color:var(--ink)}
+.note-math{vertical-align:baseline;max-width:100%;color:var(--ink)}
 .note-math>.tex-preview{min-width:0;overflow-x:auto}
 .display-math{display:grid;align-items:start;text-align:center}
 .tex-edit{align-self:baseline;min-height:24px;padding:2px 6px;font:500 .74rem/1.2 var(--sans);color:var(--muted);background:transparent;white-space:nowrap;user-select:none}
 .note-passage>.tex-edit,.display-math>.tex-edit{align-self:start}
 .tex-edit:hover,.tex-edit:focus-visible{color:var(--rust);border-color:var(--rust)}
 @media(pointer:coarse){.tex-edit{min-height:30px;min-width:34px}}
+/* The formula shares the text baseline. Edit floats outside the line. */
+.inline-math{display:inline-block;position:relative;line-height:inherit;white-space:normal}
+.inline-math>.tex-preview{overflow:visible}
+.inline-math>.tex-edit{position:absolute;z-index:2;top:calc(100% - 4px);left:50%;transform:translateX(-50%);opacity:0;pointer-events:none;background:var(--paper);color:var(--rust);box-shadow:0 2px 7px #242a261a}
+.inline-math:is(:hover,:focus-within,[data-tools])>.tex-edit{opacity:1;pointer-events:auto}
+.inline-math:is(:hover,:focus-within,[data-tools]){background:var(--rust-soft);border-radius:3px}
+#inlineDialog{position:fixed;inset:auto;width:min(25rem,calc(100vw - 24px));margin:0;padding:14px;border-radius:9px;border:1px solid var(--edge);box-shadow:0 8px 32px #242a2630;background:var(--paper);color:var(--ink)}
+#inlineDialog::backdrop{background:#242a260b}
+#inlineDialog label{margin:0;font:600 .9rem var(--sans)}
+#inlineDialog button{font-size:.82rem;min-height:30px;padding:3px 9px}
+#inlineDialog .tools{gap:6px;margin-left:auto}
+#inlineInput{width:100%;margin:9px 0 12px;background:#fff;font:1rem/1.5 var(--mono)}
+#inlinePreview{flex:1 1 7rem;min-width:0;max-width:100%;overflow:auto;padding:2px 0;font:1.14rem/1.5 var(--serif)}
+#inlinePreview .katex{font-size:1em}
+#inlinePreview:empty::before{content:'Preview';color:var(--muted);font:.82rem var(--sans)}
+#inlinePreview.error{font:500 .82rem var(--sans);color:var(--rust)}
+#inlineDialog #removeInline{color:var(--rust);border:0;padding:0 4px}
 .note-code{display:block;background:#f0f0e8;border-left:3px solid var(--edge);border-radius:3px;padding:8px 14px;margin:5px 0;white-space:pre;overflow-x:auto;cursor:pointer}
 .note-code small{display:block;color:var(--muted);font:600 .75rem var(--sans);margin-bottom:3px}
 .note-code code{font:.92rem/1.6 ui-monospace,Consolas,monospace;color:#293633}
@@ -117,7 +134,7 @@
 <div class="sheet-body"><div class="tabset" role="group" aria-label="Editor view"><button id="journalMode" aria-pressed="true">Journal</button><button id="rawMode" aria-pressed="false">Markdown</button></div>
 <div id="fields">
 <section class="field"><div class="row"><h3>Daily goals</h3><button id="addTask">+ Add task</button></div><div id="tasks"></div><textarea id="goals" rows="2" aria-label="Daily goals Markdown" hidden></textarea><p id="goalNotes" class="note-text"></p><button id="editGoalText" hidden>Edit goal text in Markdown</button></section>
-<section class="field" id="noteSection"><div id="noteToolbar"><div class="row"><h3 id="notesLabel">Notes</h3><div class="tools"><button type="button" id="checkGrammar" title="Check common English grammar errors on this device">Check grammar</button><button type="button" id="addLatex">+ LaTeX</button><button id="addEquation">+ Equation</button><button id="addCode">+ Code</button></div></div>
+<section class="field" id="noteSection"><div id="noteToolbar"><div class="row"><h3 id="notesLabel">Notes</h3><div class="tools"><button type="button" id="checkGrammar" title="Check common English grammar errors on this device">Check grammar</button><button type="button" id="addLatex">+ LaTeX</button><button type="button" id="addInlineMath" aria-haspopup="dialog" aria-controls="inlineDialog" title="Insert a short LaTeX expression at the cursor or convert selected text">+ Inline math</button><button id="addCode">+ Code</button></div></div>
 <div id="formatBar" role="group" aria-label="Note formatting">
 <select id="noteFont" aria-label="Notes font" title="Notes font on this device"><option value="serif">Serif</option><option value="sans">Sans serif</option><option value="mono">Monospace</option></select>
 <select id="noteSize" aria-label="Notes text size" title="Notes text size on this device"><option value="compact">Small</option><option value="normal" selected>Regular</option><option value="large">Large</option></select>
@@ -128,6 +145,13 @@
 <button type="button" class="glyph" data-command="strikeThrough" aria-label="Strikethrough" aria-pressed="false" title="Strikethrough"><s>S</s></button>
 <button type="button" data-command="insertHorizontalRule" title="Insert a horizontal divider">Divider</button></div><div id="grammarPanel" hidden><span id="grammarHelp" role="status"></span><button type="button" id="undoGrammar" hidden>Undo</button></div></div>
 <div id="note" class="note-editor" contenteditable="true" role="textbox" aria-labelledby="notesLabel" aria-multiline="true" spellcheck="true"></div>
+<dialog id="inlineDialog" aria-labelledby="inlineLabel">
+  <div class="row"><label id="inlineLabel" for="inlineInput">Inline math</label><button type="button" id="removeInline" hidden>Remove</button></div>
+  <input type="text" id="inlineInput" aria-describedby="inlinePreview" placeholder="LaTeX, e.g. x_i^2 + \beta" spellcheck="false" autocapitalize="off" autocomplete="off" enterkeyhint="done" autofocus>
+  <div class="row"><div id="inlinePreview" aria-live="polite"></div>
+    <div class="tools"><button type="button" id="cancelInline">Cancel</button><button type="button" id="applyInline" class="primary">Insert</button></div>
+  </div>
+</dialog>
 <div id="atomInspector" contenteditable="false" hidden><div class="row"><label for="atomInput" id="atomLabel">LaTeX</label><label id="langRow">Language <input id="atomLanguage" autocomplete="off" spellcheck="false"></label></div><textarea id="atomInput" rows="3" spellcheck="false"></textarea><div class="tools"><button id="finishAtom" class="primary">Done</button><button id="textBeforeAtom" type="button">Text before</button><button id="textAfterAtom" type="button">Text after</button><button id="removeAtom">Remove</button></div></div></section></div>
 <div id="rawPane" hidden><label class="raw-label" for="entry">Entry Markdown</label><textarea id="entry" spellcheck="false" aria-describedby="status"></textarea></div></div>
 <section class="carry" aria-labelledby="carryTitle"><div class="row"><h3 id="carryTitle">Unfinished from earlier days</h3><button id="refreshTasks">Refresh</button></div><div id="backlog"></div><p id="backlogState" role="status"></p><p id="taskUpdate" role="status"></p></section><footer class="sheet-foot"><div class="actions"><p id="status" role="status"></p><button id="retry">Sync now</button></div><p id="err" role="alert"></p><div id="conflict" hidden><p>The repository has a different version. Copy your draft if you want to keep both.</p><button id="useRemote">Use repository version</button> <button id="useLocal">Keep my draft</button></div></footer></article>
@@ -700,6 +724,7 @@ function paintAtom(node){
   }
   const display=a.block||a.body.includes('\n');
   node.classList.toggle('display-math',display);
+  node.classList.toggle('inline-math',!display);
   preview.removeAttribute('title');
   if(!a.body||!window.katex){preview.textContent=a.body||'Equation';return}
   try{window.katex.render(a.body,preview,{output:'htmlAndMathml',displayMode:display,throwOnError:true,trust:false})}
@@ -729,10 +754,10 @@ function writeBesideAtom(node,after){
   }
   place(r);
 }
-function removeFigure(figure){
-  const r=document.createRange();r.selectNode(figure);place(r);
+function removeNoteAtom(node){
+  const r=document.createRange();r.selectNode(node);place(r);
   document.execCommand('delete',false,null);
-  if(note.contains(figure)){r.deleteContents();r.collapse(true);place(r)}
+  if(note.contains(node)){r.deleteContents();r.collapse(true);place(r)}
   commitJournal();
 }
 function adjacentAtom(range,backward){
@@ -794,7 +819,7 @@ function imageNode(a){
   for(const [action,label] of [['before','Text before'],['after','Text after'],['remove','Remove figure']]){
     const button=element('button',label);button.type='button';button.dataset.action=action;
     button.onmousedown=e=>e.preventDefault();
-    button.onclick=()=>action==='remove'?removeFigure(figure):writeBesideAtom(figure,action==='after');
+    button.onclick=()=>action==='remove'?removeNoteAtom(figure):writeBesideAtom(figure,action==='after');
     tools.append(button);
   }
   figure.append(frame,tools);drawWidth();showImage(preview,a.name);
@@ -813,11 +838,14 @@ function atom(a){
     node.className=passage?'note-passage':'note-math';
     const preview=element('span');preview.className='tex-preview';
     control=element('button','Edit');control.className='tex-edit';control.type='button';
-    control.setAttribute('aria-label',passage?'Edit LaTeX passage':'Edit equation');
-    control.setAttribute('aria-controls','atomInspector');node.append(preview,control);
+    const inline=!passage&&!a.block&&!a.body.includes('\n');
+    control.setAttribute('aria-label',passage?'Edit LaTeX passage':inline?'Edit inline math':'Edit equation');
+    control.setAttribute('aria-controls',inline?'inlineDialog':'atomInspector');
+    if(inline)control.setAttribute('aria-haspopup','dialog');
+    node.append(preview,control);
   }
   paintAtom(node);
-  control.onclick=()=>openInspector(node);
+  control.onclick=()=>node.classList.contains('inline-math')?openInline(node):openInspector(node);
   control.onkeydown=e=>{
     if(e.target!==control||e.isComposing||e.altKey||e.metaKey||e.ctrlKey||e.shiftKey)return;
     if(control===node&&(e.key==='Enter'||e.key===' ')){e.preventDefault();e.stopPropagation();openInspector(node)}
@@ -963,11 +991,12 @@ for(const [id,attr] of [['noteFont','readingFont'],['noteSize','readingSize'],['
 }
 
 function closeInspector(focus,after=true){
+  if(inlineDraft)finishInline('dismiss');
   const target=editingAtom;editingAtom=null;
   el('atomInspector').hidden=true;
   if(focus&&target&&note.contains(target))writeBesideAtom(target,after);
 }
-function openInspector(node,selectPlaceholder=false){
+function openInspector(node){
   closeInspector(false);editingAtom=node;const a=atoms.get(node),panel=el('atomInspector');
   // The source textarea has its own editing context outside the rich-text field.
   panel.hidden=false;
@@ -976,18 +1005,132 @@ function openInspector(node,selectPlaceholder=false){
   el('atomInput').placeholder=a.kind==='passage'?'Paste prose and equations, e.g. Let $x$ be a real number.':'';
   el('langRow').hidden=a.kind!=='code';
   el('atomLanguage').value=a.lang||'';const input=el('atomInput');input.value=a.body;input.focus({preventScroll:true});
-  if(selectPlaceholder)input.select();else input.setSelectionRange(input.value.length,input.value.length);
+  input.setSelectionRange(input.value.length,input.value.length);
   const rect=input.getBoundingClientRect();
   if(rect.bottom<=0||rect.top>=document.documentElement.clientHeight)panel.scrollIntoView({block:'nearest'});
 }
-function insertAtom(kind){
+function noteRange(){
   let r=selectionInNote()||rememberedRange;
   if(!r||!note.contains(r.commonAncestorContainer)){r=document.createRange();r.selectNodeContents(note);r.collapse(false)}
-  r=r.cloneRange();closeInspector(false);const picked=r.toString();r.deleteContents();
-  const n=atom({kind,body:picked||(kind==='math'?'x':''),lang:'',block:kind!=='math'});r.insertNode(n);
-  atomEdge(n,false);atomEdge(n,true);commitJournal();openInspector(n,kind==='math'&&!picked);
+  return r.cloneRange();
 }
-for(const [id,kind] of [['addLatex','passage'],['addEquation','math'],['addCode','code']]){
+// Keep the range and the source separate until the user accepts the preview.
+const inlineDialog=el('inlineDialog'),inlineInput=el('inlineInput'),inlinePreview=el('inlinePreview');
+let inlineDraft=null;
+function inlineSource(text){
+  const value=text.trim();
+  for(const [left,right] of [['$$','$$'],['\\(','\\)'],['\\[','\\]'],['$`','`$'],['$','$']]){
+    if(value.startsWith(left)&&value.endsWith(right)&&value.length>=left.length+right.length)
+      return value.slice(left.length,-right.length).trim();
+  }
+  return value;
+}
+function previewInline(){
+  const source=inlineSource(inlineInput.value);
+  inlinePreview.classList.remove('error');
+  inlinePreview.textContent=source;
+  if(source&&window.katex){
+    try{window.katex.render(source,inlinePreview,{displayMode:false,throwOnError:true,trust:false})}
+    catch{inlinePreview.classList.add('error');inlinePreview.textContent='Check the LaTeX syntax.'}
+  }
+  const invalid=inlinePreview.classList.contains('error');
+  inlineInput.setAttribute('aria-invalid',String(invalid));
+  el('applyInline').disabled=!source||invalid;
+}
+function positionInline(){
+  if(!inlineDraft)return;
+  const {node,range}=inlineDraft;
+  const rect=(node||range).getBoundingClientRect();
+  const anchor=rect.height?rect:note.getBoundingClientRect();
+  const width=inlineDialog.offsetWidth,height=inlineDialog.offsetHeight;
+  const x=Math.min(innerWidth-width-12,anchor.left-14);
+  let y=(rect.height?anchor.bottom:anchor.top+12+parseFloat(getComputedStyle(note).lineHeight))+7;
+  if(y+height>innerHeight-12)y=anchor.top-height-7;
+  inlineDialog.style.left=Math.max(12,x)+'px';
+  inlineDialog.style.top=Math.max(12,Math.min(innerHeight-height-12,y))+'px';
+}
+function inlineRange(){
+  const range=noteRange();
+  // Avoid replacing a rendered formula, image or block with its visible text.
+  const end=range.endContainer;
+  const inside=(end.nodeType===Node.TEXT_NODE?end.parentElement:end).closest('[contenteditable=false]');
+  if(inside&&note.contains(inside)){range.setStartAfter(inside);range.collapse(true)}
+  if(range.collapsed)return range;
+  if(range.cloneContents().querySelector('[contenteditable=false],hr,br')||range.toString().includes('\n')||!range.toString().trim()){
+    range.collapse(false);return range;
+  }
+  // Word selection can include a following space, even across formatted text nodes.
+  const start=range.startContainer;
+  if(start.nodeType===Node.TEXT_NODE){
+    const head=start.data.slice(range.startOffset);
+    range.setStart(start,range.startOffset+head.length-head.trimStart().length);
+  }
+  if(end.nodeType===Node.TEXT_NODE)range.setEnd(end,end.data.slice(0,range.endOffset).trimEnd().length);
+  return range;
+}
+function openInline(node=null){
+  const range=node?null:inlineRange();
+  closeInspector(false);
+  inlineDraft={node,range};
+  inlineInput.value=node?atoms.get(node).body:inlineSource(range.toString().replaceAll(caretMarker,''));
+  el('removeInline').hidden=!node;
+  el('applyInline').textContent=node?'Done':'Insert';
+  previewInline();
+  inlineDialog.showModal();
+  positionInline();
+  inlineInput.focus({preventScroll:true});
+  inlineInput.setSelectionRange(inlineInput.value.length,inlineInput.value.length);
+}
+function finishInline(action){
+  if(!inlineDraft||(action==='apply'&&el('applyInline').disabled))return;
+  let {node,range}=inlineDraft;
+  inlineDraft=null;
+  inlineDialog.close();
+  if(action==='dismiss'||!note.contains(node||range.commonAncestorContainer))return;
+  if(action==='cancel'){if(node)writeBesideAtom(node,true);else place(range);return}
+  if(action==='remove'){removeNoteAtom(node);return}
+  const body=inlineSource(inlineInput.value);
+  if(node){
+    const a=atoms.get(node);
+    if(body===a.body){writeBesideAtom(node,true);return}
+    delete a.raw;a.body=body;paintAtom(node);
+  }else{
+    node=atom({kind:'math',body,block:false});
+    range.deleteContents();range.insertNode(node);atomEdge(node,false);
+  }
+  writeBesideAtom(node,true);commitJournal();
+  const rect=node.getBoundingClientRect();
+  if(rect.top<el('noteToolbar').getBoundingClientRect().bottom||rect.bottom>innerHeight)node.scrollIntoView({block:'center'});
+}
+el('addInlineMath').onmousedown=e=>e.preventDefault();
+el('addInlineMath').onclick=()=>openInline();
+inlineInput.oninput=()=>{previewInline();positionInline()};
+inlineInput.onpaste=e=>{
+  const text=e.clipboardData.getData('text/plain');
+  if(!/[\r\n]/.test(text))return;
+  e.preventDefault();
+  inlineInput.setRangeText(text.replace(/\s*[\r\n]+\s*/g,' '),inlineInput.selectionStart,inlineInput.selectionEnd,'end');
+  inlineInput.oninput();
+};
+inlineInput.onkeydown=e=>{
+  if(e.key==='Enter'&&!e.isComposing){e.preventDefault();finishInline('apply')}
+};
+inlineDialog.oncancel=e=>{e.preventDefault();finishInline('cancel')};
+el('cancelInline').onclick=()=>finishInline('cancel');
+el('applyInline').onclick=()=>finishInline('apply');
+el('removeInline').onclick=()=>finishInline('remove');
+window.addEventListener('resize',positionInline);
+document.addEventListener('pointerdown',e=>{
+  for(const active of note.querySelectorAll('.inline-math[data-tools]'))if(!active.contains(e.target))delete active.dataset.tools;
+  const formula=e.target.closest('.inline-math');
+  if(formula&&e.pointerType!=='mouse')formula.dataset.tools='';
+});
+function insertAtom(kind){
+  const r=noteRange();closeInspector(false);const picked=r.toString();r.deleteContents();
+  const n=atom({kind,body:picked,lang:'',block:true});r.insertNode(n);
+  atomEdge(n,false);atomEdge(n,true);commitJournal();openInspector(n);
+}
+for(const [id,kind] of [['addLatex','passage'],['addCode','code']]){
   el(id).onmousedown=e=>e.preventDefault();el(id).onclick=()=>insertAtom(kind);
 }
 function changeAtom(){if(!editingAtom)return;const a=atoms.get(editingAtom);delete a.raw;a.body=el('atomInput').value;if(a.kind==='code'){a.lang=el('atomLanguage').value.replace(/[^a-zA-Z0-9.+_#-]/g,'');if(['math','journal-latex'].includes(a.lang))a.lang='text'}paintAtom(editingAtom);commitJournal()}
@@ -1000,6 +1143,11 @@ el('atomInspector').onkeydown=e=>{if(e.key==='Escape'||((e.ctrlKey||e.metaKey)&&
 note.addEventListener('pointerdown',e=>{if(!el('atomInspector').contains(e.target)&&!e.target.closest('[role=button],.tex-edit'))closeInspector(false)});
 note.addEventListener('keydown',e=>{
   if(e.defaultPrevented||e.isComposing||e.shiftKey||e.ctrlKey||e.metaKey||e.altKey)return;
+  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
+    const before=e.key==='ArrowLeft',math=adjacentAtom(selectionInNote(),before);
+    if(math?.classList.contains('inline-math')){e.preventDefault();writeBesideAtom(math,!before)}
+    return;
+  }
   if(e.key!=='ArrowUp'&&e.key!=='ArrowDown')return;
   const up=e.key==='ArrowUp',node=adjacentAtom(selectionInNote(),up);
   if(node&&(atoms.get(node).block||atoms.get(node).kind==='code')){
@@ -1009,8 +1157,10 @@ note.addEventListener('keydown',e=>{
 note.addEventListener('beforeinput',e=>{
   if(el('atomInspector').contains(e.target))return;
   if(e.inputType==='deleteContentBackward'||e.inputType==='deleteContentForward'){
-    const figure=adjacentAtom(selectionInNote(),e.inputType==='deleteContentBackward');
-    if(atoms.get(figure)?.kind==='image'){e.preventDefault();removeFigure(figure);return}
+    const node=adjacentAtom(selectionInNote(),e.inputType==='deleteContentBackward');
+    if(atoms.get(node)?.kind==='image'||node?.classList.contains('inline-math')){
+      e.preventDefault();removeNoteAtom(node);return;
+    }
   }
   if(e.inputType==='insertParagraph'||e.inputType==='insertLineBreak'){e.preventDefault();document.execCommand('insertText',false,'\n')}
 });
