@@ -43,6 +43,8 @@
 #inlinePreview:empty::before{content:'Preview';color:var(--muted);font:.82rem var(--sans)}
 #inlinePreview.error{font:500 .82rem var(--sans);color:var(--rust)}
 #inlineDialog #removeInline{color:var(--rust);border:0;padding:0 4px}
+#atomInspector #removeAtom[data-equation]{color:var(--rust);margin-left:auto}
+#equationHint{position:fixed;bottom:max(18px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:10;pointer-events:none;width:max-content;max-width:calc(100vw - 28px);padding:.6rem .9rem;border-radius:7px;background:var(--ink);color:var(--paper);box-shadow:0 4px 16px #242a2626;font:500 .85rem/1.45 var(--sans);text-align:center}
 .note-code{display:block;background:#f0f0e8;border-left:3px solid var(--edge);border-radius:3px;padding:8px 14px;margin:5px 0;white-space:pre;overflow-x:auto;cursor:pointer}
 .note-code small{display:block;color:var(--muted);font:600 .75rem var(--sans);margin-bottom:3px}
 .note-code code{font:.92rem/1.6 ui-monospace,Consolas,monospace;color:#293633}
@@ -146,13 +148,14 @@
 <button type="button" data-command="insertHorizontalRule" title="Insert a horizontal divider">Divider</button></div><div id="grammarPanel" hidden><span id="grammarHelp" role="status"></span><button type="button" id="undoGrammar" hidden>Undo</button></div></div>
 <div id="note" class="note-editor" contenteditable="true" role="textbox" aria-labelledby="notesLabel" aria-multiline="true" spellcheck="true"></div>
 <dialog id="inlineDialog" aria-labelledby="inlineLabel">
-  <div class="row"><label id="inlineLabel" for="inlineInput">Inline math</label><button type="button" id="removeInline" hidden>Remove</button></div>
+  <div class="row"><label id="inlineLabel" for="inlineInput">Inline math</label><button type="button" id="removeInline" hidden>Remove equation</button></div>
   <input type="text" id="inlineInput" aria-describedby="inlinePreview" placeholder="LaTeX, e.g. x_i^2 + \beta" spellcheck="false" autocapitalize="off" autocomplete="off" enterkeyhint="done" autofocus>
   <div class="row"><div id="inlinePreview" aria-live="polite"></div>
     <div class="tools"><button type="button" id="cancelInline">Cancel</button><button type="button" id="applyInline" class="primary">Insert</button></div>
   </div>
 </dialog>
 <div id="atomInspector" contenteditable="false" hidden><div class="row"><label for="atomInput" id="atomLabel">LaTeX</label><label id="langRow">Language <input id="atomLanguage" autocomplete="off" spellcheck="false"></label></div><textarea id="atomInput" rows="3" spellcheck="false"></textarea><div class="tools"><button id="finishAtom" class="primary">Done</button><button id="textBeforeAtom" type="button">Text before</button><button id="textAfterAtom" type="button">Text after</button><button id="removeAtom">Remove</button></div></div></section></div>
+<p id="equationHint" role="status" hidden></p>
 <div id="rawPane" hidden><label class="raw-label" for="entry">Entry Markdown</label><textarea id="entry" spellcheck="false" aria-describedby="status"></textarea></div></div>
 <section class="carry" aria-labelledby="carryTitle"><div class="row"><h3 id="carryTitle">Unfinished from earlier days</h3><button id="refreshTasks">Refresh</button></div><div id="backlog"></div><p id="backlogState" role="status"></p><p id="taskUpdate" role="status"></p></section><footer class="sheet-foot"><div class="actions"><p id="status" role="status"></p><button id="retry">Sync now</button></div><p id="err" role="alert"></p><div id="conflict" hidden><p>The repository has a different version. Copy your draft if you want to keep both.</p><button id="useRemote">Use repository version</button> <button id="useLocal">Keep my draft</button></div></footer></article>
 <aside class="side"><section id="promptShelf" aria-labelledby="promptHeading">
@@ -309,7 +312,10 @@ function switchDay(d){
   openDay(d);
 }
 el('date').onchange=e=>switchDay(e.target.value);
-el('entry').oninput=()=>{const d=current(),s=state(d);s.text=el('entry').value;if(preferredMode==='markdown'||el('fields').hidden)renderEditor();s.dirty=true;const ok=persist(d);notice(d,token?'Saving changes…':'Draft on this device. Connect GitHub to sync.',ok?'':'This browser could not save your draft.');schedule(d)};
+el('entry').oninput=()=>{
+  const d=current(),s=state(d);
+  if(preferredMode==='markdown'&&guardRawEquation(s.text))return;
+  s.text=el('entry').value;if(preferredMode==='markdown'||el('fields').hidden)renderEditor();s.dirty=true;const ok=persist(d);notice(d,token?'Saving changes…':'Draft on this device. Connect GitHub to sync.',ok?'':'This browser could not save your draft.');schedule(d)};
 function openConnection(){el('auth').open=true;el('token').focus()}
 el('retry').onclick=()=>{if(token)sync(current());else openConnection()};
 document.addEventListener('pointerdown',e=>{
@@ -427,6 +433,7 @@ function journalParts(source){
   return {goals:goals.join('\n'),notes:notes.join('\n\n')};
 }
 function commitJournal(){
+  if(restoreLostEquation())return;
   const raw=el('entry');
   raw.value=lastRendered='# '+current()+'\n\n## Daily goals\n'+el('goals').value+'\n\n## Notes\n'+noteMarkdown();
   raw.oninput();
@@ -519,8 +526,89 @@ el('addTask').onclick=()=>{
   drawGoals();el('tasks').querySelector('.task-item:last-child input[type=text]')?.focus();
 };
 const note=el('note'), atoms=new WeakMap();
-let rememberedRange=null, editingAtom=null;
+let rememberedRange=null, editingAtom=null, originalEquation=null;
 const makeText=s=>document.createTextNode(s);
+// Only the Remove equation controls release an equation from the current note.
+const equations=new Set();
+let equationHintTimer;
+function equationHint(){
+  const hint=el('equationHint');
+  hint.textContent=preferredMode==='markdown'
+    ?'Equation protected. In Journal, choose Edit → Remove equation.'
+    :'Equation protected. Choose Edit → Remove equation.';
+  hint.hidden=false;
+  clearTimeout(equationHintTimer);
+  equationHintTimer=setTimeout(()=>{hint.hidden=true},3200);
+}
+function removeEquation(node){
+  if(!equations.delete(node))return;
+  writeBesideAtom(node,true);
+  node.remove();
+  el('equationHint').hidden=true;
+  commitJournal();
+}
+function touchesEquation(range){
+  if(!range||!equations.size)return false;
+  if(range.collapsed){
+    const start=range.startContainer;
+    return !!(start.nodeType===Node.TEXT_NODE?start.parentElement:start).closest('.note-math,.note-passage');
+  }
+  // beforeinput reports StaticRanges, while selections are live Ranges.
+  if(!range.intersectsNode){
+    const r=document.createRange();
+    r.setStart(range.startContainer,range.startOffset);
+    r.setEnd(range.endContainer,range.endOffset);
+    range=r;
+  }
+  for(const node of equations)if(range.intersectsNode(node))return true;
+  return false;
+}
+function guardEquation(e,backward){
+  if(!equations.size)return false;
+  const r=selectionInNote();
+  const beside=backward!==undefined&&equations.has(adjacentAtom(r,backward));
+  if(!beside&&!touchesEquation(r)&&!e.getTargetRanges?.().some(touchesEquation))return false;
+  e.preventDefault();equationHint();return true;
+}
+// Some native edits (e.g. mobile input or undo) cannot be canceled.
+// Restore the last accepted note before a missing formula can reach autosave.
+function restoreLostEquation(){
+  for(const node of equations){
+    if(note.contains(node))continue;
+    closeInspector(false);
+    loadNote(journalParts(el('entry').value).notes);
+    equationHint();
+    return true;
+  }
+  return false;
+}
+// Raw Markdown may change the source, but removing an equation requires Journal.
+function mathCounts(text){
+  let total=0,filled=0;
+  for(const part of noteTokens(journalParts(text).notes)){
+    if(part.kind!=='math'&&part.kind!=='passage')continue;
+    total++;
+    if(part.body.trim())filled++;
+  }
+  return {total,filled};
+}
+const rawEntry=el('entry');
+let rawCursor;
+rawEntry.addEventListener('beforeinput',()=>{
+  rawCursor=[rawEntry.selectionStart,rawEntry.selectionEnd,rawEntry.selectionDirection];
+});
+function guardRawEquation(previous){
+  const cursor=rawCursor;rawCursor=null;
+  if(!previous.includes('$')&&!previous.includes('journal-latex')&&!previous.includes('math'))return false;
+  const before=mathCounts(previous),after=mathCounts(rawEntry.value);
+  if(after.total>=before.total&&after.filled>=before.filled)return false;
+  const scroll=rawEntry.scrollTop,at=rawEntry.selectionStart;
+  rawEntry.value=previous;
+  rawEntry.setSelectionRange(...(cursor||[at,at]));
+  rawEntry.scrollTop=scroll;
+  equationHint();return true;
+}
+
 // Keep pasted files on this device until GitHub has accepted the attachment.
 const imageTypes={png:'image/png',jpg:'image/jpeg',webp:'image/webp',gif:'image/gif'};
 let imagesDB;
@@ -596,6 +684,10 @@ async function pasteImages(files,range,rawMode=false){
       notice(current(),'Screenshot was not inserted.','Paste again in the intended note.');return;
     }
     const link=name=>'![Screenshot](images/'+name+')';
+    if(!rawMode&&touchesEquation(range)){
+      await Promise.all(names.map(name=>imageRecord('delete',name)));
+      equationHint();return;
+    }
     if(rawMode){raw.setRangeText(names.map(link).join('\n'),start,end,'end');raw.oninput();return}
     closeInspector(false);range.deleteContents();
     let last;
@@ -770,7 +862,8 @@ function adjacentAtom(range,backward){
   }else{
     const neighbor=node.childNodes[backward?offset-1:offset];
     if(atoms.has(neighbor))return neighbor;
-    if(neighbor&&!(neighbor.nodeType===Node.TEXT_NODE&&!neighbor.length))return null;
+    if(neighbor&&!(neighbor.nodeType===Node.TEXT_NODE&&!neighbor.length)&&
+       !(neighbor.classList?.contains('atom-caret')&&neighbor.textContent===caretMarker))return null;
     if(neighbor)node=neighbor;
   }
   while(node&&node!==note){
@@ -834,6 +927,7 @@ function atom(a){
     node.className='note-code';node.tabIndex=0;node.setAttribute('role','button');
     node.setAttribute('aria-label','Edit code block');control=node;
   }else{
+    equations.add(node);
     const passage=a.kind==='passage';
     node.className=passage?'note-passage':'note-math';
     const preview=element('span');preview.className='tex-preview';
@@ -922,7 +1016,7 @@ function nodeMarks(node){
   return marks.map(m=>['<'+markTags[m]+'>','</'+markTags[m]+'>']);
 }
 
-function loadNote(s){rememberedRange=null;note.replaceChildren(...pieces(s));prepareAtomEdges(note)}
+function loadNote(s){equations.clear();rememberedRange=null;note.replaceChildren(...pieces(s));prepareAtomEdges(note)}
 function noteMarkdown(){
   const chunks=[];
   function visit(n){
@@ -971,6 +1065,7 @@ for(const button of formatButtons){
       if(r&&note.contains(r.commonAncestorContainer))place(r);
       else{const end=document.createRange();end.selectNodeContents(note);end.collapse(false);place(end)}
     }
+    if(button.dataset.command==='insertHorizontalRule'&&touchesEquation(selectionInNote())){equationHint();return}
     const before=noteMarkdown();
     document.execCommand('styleWithCSS',false,false);
     document.execCommand(button.dataset.command,false,null);
@@ -992,7 +1087,8 @@ for(const [id,attr] of [['noteFont','readingFont'],['noteSize','readingSize'],['
 
 function closeInspector(focus,after=true){
   if(inlineDraft)finishInline('dismiss');
-  const target=editingAtom;editingAtom=null;
+  const target=editingAtom;editingAtom=null;originalEquation=null;
+  if(focus&&equations.has(target)&&!el('atomInput').value.trim()&&atoms.get(target).body.trim())equationHint();
   el('atomInspector').hidden=true;
   if(focus&&target&&note.contains(target))writeBesideAtom(target,after);
 }
@@ -1000,6 +1096,11 @@ function openInspector(node){
   closeInspector(false);editingAtom=node;const a=atoms.get(node),panel=el('atomInspector');
   // The source textarea has its own editing context outside the rich-text field.
   panel.hidden=false;
+  const remove=el('removeAtom'),isEquation=equations.has(node);
+  originalEquation=isEquation?{...a}:null;
+  remove.textContent=isEquation?'Remove equation':'Remove';
+  remove.toggleAttribute('data-equation',isEquation);
+  remove.title=a.kind==='passage'?'Remove this entire LaTeX block, including its text':remove.textContent;
   el('atomLabel').textContent=a.kind==='code'?'Code':a.kind==='passage'?'LaTeX passage':'LaTeX';
   el('atomInput').rows=a.kind==='passage'?10:3;
   el('atomInput').placeholder=a.kind==='passage'?'Paste prose and equations, e.g. Let $x$ be a real number.':'';
@@ -1088,7 +1189,7 @@ function finishInline(action){
   inlineDialog.close();
   if(action==='dismiss'||!note.contains(node||range.commonAncestorContainer))return;
   if(action==='cancel'){if(node)writeBesideAtom(node,true);else place(range);return}
-  if(action==='remove'){removeNoteAtom(node);return}
+  if(action==='remove'){removeEquation(node);return}
   const body=inlineSource(inlineInput.value);
   if(node){
     const a=atoms.get(node);
@@ -1126,22 +1227,46 @@ document.addEventListener('pointerdown',e=>{
   if(formula&&e.pointerType!=='mouse')formula.dataset.tools='';
 });
 function insertAtom(kind){
-  const r=noteRange();closeInspector(false);const picked=r.toString();r.deleteContents();
+  const r=noteRange();
+  if(touchesEquation(r)){equationHint();return}
+  closeInspector(false);const picked=r.toString();r.deleteContents();
   const n=atom({kind,body:picked,lang:'',block:true});r.insertNode(n);
   atomEdge(n,false);atomEdge(n,true);commitJournal();openInspector(n);
 }
 for(const [id,kind] of [['addLatex','passage'],['addCode','code']]){
   el(id).onmousedown=e=>e.preventDefault();el(id).onclick=()=>insertAtom(kind);
 }
-function changeAtom(){if(!editingAtom)return;const a=atoms.get(editingAtom);delete a.raw;a.body=el('atomInput').value;if(a.kind==='code'){a.lang=el('atomLanguage').value.replace(/[^a-zA-Z0-9.+_#-]/g,'');if(['math','journal-latex'].includes(a.lang))a.lang='text'}paintAtom(editingAtom);commitJournal()}
+function changeAtom(){
+  if(!editingAtom)return;
+  const a=atoms.get(editingAtom),body=el('atomInput').value;
+  // Let the source field be empty while replacing a formula without saving a blank equation.
+  if(originalEquation&&!body.trim()&&a.body.trim()){
+    if(originalEquation.body.trim()&&a.body!==originalEquation.body){
+      atoms.set(editingAtom,{...originalEquation});paintAtom(editingAtom);commitJournal();
+    }
+    return;
+  }
+  delete a.raw;a.body=body;
+  if(a.kind==='code'){
+    a.lang=el('atomLanguage').value.replace(/[^a-zA-Z0-9.+_#-]/g,'');
+    if(['math','journal-latex'].includes(a.lang))a.lang='text';
+  }
+  paintAtom(editingAtom);commitJournal();
+}
 el('atomInput').oninput=el('atomLanguage').oninput=changeAtom;
 el('finishAtom').onclick=()=>closeInspector(true);
 el('textBeforeAtom').onclick=()=>closeInspector(true,false);
 el('textAfterAtom').onclick=()=>closeInspector(true,true);
-el('removeAtom').onclick=()=>{const n=editingAtom;if(!n)return;closeInspector(true);n.remove();commitJournal()};
+el('removeAtom').onclick=()=>{
+  const n=editingAtom;if(!n)return;
+  if(equations.has(n)){closeInspector(false);removeEquation(n);return}
+  closeInspector(true);n.remove();commitJournal();
+};
 el('atomInspector').onkeydown=e=>{if(e.key==='Escape'||((e.ctrlKey||e.metaKey)&&e.key==='Enter')){e.preventDefault();closeInspector(true)}};
 note.addEventListener('pointerdown',e=>{if(!el('atomInspector').contains(e.target)&&!e.target.closest('[role=button],.tex-edit'))closeInspector(false)});
+note.addEventListener('cut',e=>guardEquation(e));
 note.addEventListener('keydown',e=>{
+  if((e.key==='Backspace'||e.key==='Delete')&&!e.isComposing&&guardEquation(e,e.key==='Backspace'))return;
   if(e.defaultPrevented||e.isComposing||e.shiftKey||e.ctrlKey||e.metaKey||e.altKey)return;
   if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
     const before=e.key==='ArrowLeft',math=adjacentAtom(selectionInNote(),before);
@@ -1156,16 +1281,18 @@ note.addEventListener('keydown',e=>{
 });
 note.addEventListener('beforeinput',e=>{
   if(el('atomInspector').contains(e.target))return;
+  const direction=/Backward$/.test(e.inputType)?true:/Forward$/.test(e.inputType)?false:undefined;
+  if(/^(insert|delete)/.test(e.inputType)&&guardEquation(e,direction))return;
   if(e.inputType==='deleteContentBackward'||e.inputType==='deleteContentForward'){
     const node=adjacentAtom(selectionInNote(),e.inputType==='deleteContentBackward');
-    if(atoms.get(node)?.kind==='image'||node?.classList.contains('inline-math')){
+    if(atoms.get(node)?.kind==='image'){
       e.preventDefault();removeNoteAtom(node);return;
     }
   }
   if(e.inputType==='insertParagraph'||e.inputType==='insertLineBreak'){e.preventDefault();document.execCommand('insertText',false,'\n')}
 });
 note.addEventListener('paste',e=>{
-  if(el('atomInspector').contains(e.target))return;
+  if(guardEquation(e))return;
   e.preventDefault();
   const files=Array.from(e.clipboardData.files).filter(f=>f.type.startsWith('image/'));
   if(files.length){
