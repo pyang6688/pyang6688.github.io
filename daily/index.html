@@ -115,6 +115,24 @@
 .prompt-edit input,.prompt-edit textarea{width:100%;min-width:0;min-height:32px;padding:6px 8px;border:1px solid var(--edge);border-radius:4px;background:var(--paper);color:var(--ink);font:normal .88rem/1.45 var(--sans)}
 .prompt-edit textarea{max-height:40dvh;min-height:60px}
 .prompt-actions{justify-content:flex-start}.prompt-remove{margin-left:auto;color:var(--rust)}
+.prompt-head{gap:5px}
+.prompt-head h3{margin-right:auto}
+#promptShelf #toggleShelf{padding-right:0}
+#reorderPrompts{padding-inline:5px}
+#promptShelf[data-ordering] .prompt-head{position:sticky;top:0;z-index:1;background:#f3f2eb;padding-bottom:4px}
+#promptShelf[data-ordering] #reorderPrompts{background:var(--rust);color:white;border-color:var(--rust)}
+#promptShelf[data-ordering] .prompt-item{scroll-margin-top:46px}
+#promptShelf:not([data-ordering]) :is(.prompt-grip,.prompt-move),
+#promptShelf[data-ordering] :is(.prompt-toggle,.prompt-copy){display:none}
+.prompt-grip{flex:1;min-width:0;display:flex;align-items:center;gap:8px;cursor:grab;user-select:none;font-size:.86rem;overflow-wrap:anywhere}
+.prompt-grip:before{content:"";flex:none;width:10px;height:16px;background:radial-gradient(circle,var(--muted) 1.25px,transparent 1.4px) 0 0/5px 5px}
+.prompt-grip:active{cursor:grabbing}
+.prompt-item .prompt-move{flex:none;width:30px;min-height:30px;padding:0;font:600 1rem var(--sans);color:var(--rust)}
+.prompt-move:disabled{color:var(--muted);opacity:.35;cursor:default}
+.prompt-move:hover:enabled{background:var(--rust-soft);border-color:var(--rust)}
+.prompt-item[data-drop=before]{box-shadow:inset 0 2px var(--rust)}
+.prompt-item[data-drop=after]{box-shadow:inset 0 -2px var(--rust)}
+@media(pointer:coarse){.prompt-item .prompt-move{width:36px;min-height:36px}}
 #promptEmpty,.prompt-status{margin-top:5px;color:var(--muted);font-size:.76rem}.prompt-status:has(#promptStatus:empty):has(button[hidden]){display:none}
 @media(max-width:760px){
   .side{display:contents}#promptShelf{order:-1;width:100%;padding:0 0 8px}
@@ -161,10 +179,11 @@
 <aside class="side"><section id="promptShelf" aria-labelledby="promptHeading">
   <div class="prompt-head">
     <h3 id="promptHeading"><button id="toggleShelf" class="disclosure" type="button" aria-expanded="true" aria-controls="promptContents">Prompt templates</button></h3>
+    <button id="reorderPrompts" type="button" aria-pressed="false" aria-controls="promptList" hidden>Reorder</button>
     <button id="addPrompt" type="button" aria-label="Add prompt template">+ Add</button>
   </div>
   <div id="promptContents">
-    <p id="promptEmpty">No saved prompts yet.</p><div id="promptList"></div>
+    <p id="promptEmpty">No saved prompts yet.</p><div id="promptList"></div><span id="promptPosition" class="sr" role="status"></span>
     <div class="prompt-status"><span id="promptStatus" role="status"></span><button id="retryPrompts" type="button" hidden>Retry sync</button></div>
   </div>
 </section>
@@ -173,6 +192,9 @@
     <div class="prompt-row">
       <button class="disclosure prompt-toggle" type="button" aria-expanded="false"><span></span></button>
       <button class="prompt-copy" type="button">Copy</button>
+      <span class="prompt-grip" draggable="true" title="Drag to reorder"></span>
+      <button type="button" class="prompt-move prompt-up" title="Move up">↑</button>
+      <button type="button" class="prompt-move prompt-down" title="Move down">↓</button>
     </div>
     <div class="prompt-edit" hidden>
       <label>Title<input class="prompt-title" type="text" placeholder="Prompt title" autocomplete="off"></label>
@@ -1507,7 +1529,30 @@ const promptShelf=(()=>{
   let editing=null,timer,busy=false,again=false,storageOK=true;
   const valid=value=>value&&typeof value.title==='string'&&typeof value.text==='string';
   const equal=(a,b)=>a===b||!!(a&&b&&a.title===b.title&&a.text===b.text);
-  const dirty=()=>Array.from(records.values()).some(r=>!equal(r.base,r.value));
+  // The templates array in GitHub is the shared order. Keep a separate list of
+  // IDs on this device so a move never changes a template's title or text.
+  const orderKey='daily-progress-prompt-order-v1';
+  const sameOrder=(a,b)=>a.length===b.length&&a.every((id,i)=>id===b[i]);
+  function readOrder(){
+    const saved=JSON.parse(localStorage.getItem(orderKey));
+    if(Array.isArray(saved?.ids)&&saved.ids.every(id=>typeof id==='string')){
+      return {ids:saved.ids,pending:saved.pending===true};
+    }
+    return {ids:[],pending:false};
+  }
+  let order={ids:[],pending:false};
+  try{order=readOrder()}catch{storageOK=false}
+  function orderedIds(preferred=order.ids){
+    return [...new Set([...preferred,...records.keys()])].filter(id=>records.get(id)?.value);
+  }
+  function saveOrder(ids,pending){
+    if(order.pending===pending&&sameOrder(ids,order.ids))return;
+    order={ids,pending};
+    try{localStorage.setItem(orderKey,JSON.stringify(order))}catch{storageOK=false}
+  }
+  const shelf=el('promptShelf'),reorder=el('reorderPrompts');
+  let ordering=false,dragged=null;
+  const dirty=()=>order.pending||Array.from(records.values()).some(r=>!equal(r.base,r.value));
   function decodeRecord(raw){
     if(raw===null)return null;
     const r=JSON.parse(raw);
@@ -1540,13 +1585,16 @@ const promptShelf=(()=>{
   }
   function setShelf(open,remember=true){
     contents.hidden=!open;toggle.setAttribute('aria-expanded',String(open));
+    if(!open&&ordering)setOrdering(false);
+    reorder.hidden=!open||rows.size<2;
     if(remember)try{localStorage.setItem(openKey,String(open))}catch{}
   }
   let initialOpen=!matchMedia('(max-width:760px)').matches;
   try{const pref=localStorage.getItem(openKey);if(pref!==null)initialOpen=pref==='true'}catch{}
   setShelf(initialOpen,false);toggle.onclick=()=>setShelf(contents.hidden);
   function changed(id,value){
-    record(id,records.get(id)?.base||null,value);render();draftStatus();schedule();
+    record(id,records.get(id)?.base||null,value);
+    saveOrder(orderedIds(),order.pending);render();draftStatus();schedule();
   }
   function focusTitle(id){
     const input=rows.get(id).querySelector('.prompt-title');input.focus();input.select();
@@ -1569,10 +1617,58 @@ const promptShelf=(()=>{
       if(current)button.setAttribute('aria-label','Copy '+(current.title.trim()||'untitled prompt'));
     },1400);
   }
+  function endDrag(){
+    dragged=null;
+    for(const row of rows.values())row.removeAttribute('data-drop');
+  }
+  function setOrdering(on){
+    endDrag();ordering=on;render();
+  }
+  reorder.onclick=()=>setOrdering(!ordering);
+  shelf.addEventListener('keydown',e=>{
+    if(ordering&&e.key==='Escape'&&!dragged){
+      e.preventDefault();setOrdering(false);reorder.focus();
+    }
+  });
+  function movePrompt(id,to){
+    const ids=orderedIds(),from=ids.indexOf(id);
+    if(!ordering||from<0||from===to||to<0||to>=ids.length)return;
+    ids.splice(from,1);ids.splice(to,0,id);
+    saveOrder(ids,true);render();draftStatus();schedule();
+    const row=rows.get(id);
+    const button=row.querySelector(to<from?'.prompt-up':'.prompt-down');
+    const focus=button.disabled?row.querySelector('.prompt-move:not(:disabled)'):button;
+    focus.focus({preventScroll:true});row.scrollIntoView({block:'nearest'});
+    el('promptPosition').textContent='Moved to position '+(to+1)+' of '+ids.length+'.';
+  }
+  function bindMoves(row,id){
+    const grip=row.querySelector('.prompt-grip');
+    row.querySelector('.prompt-up').onclick=()=>movePrompt(id,orderedIds().indexOf(id)-1);
+    row.querySelector('.prompt-down').onclick=()=>movePrompt(id,orderedIds().indexOf(id)+1);
+    grip.ondragstart=e=>{
+      if(!ordering){e.preventDefault();return}
+      dragged=id;e.dataTransfer.effectAllowed='move';
+      e.dataTransfer.setData('application/x-prompt-move','move');
+    };
+    grip.ondragend=endDrag;
+    row.ondragover=e=>{
+      if(!dragged||dragged===id)return;
+      e.preventDefault();e.dataTransfer.dropEffect='move';
+      const ids=orderedIds();
+      row.dataset.drop=ids.indexOf(dragged)<ids.indexOf(id)?'after':'before';
+    };
+    row.ondragleave=e=>{if(!row.contains(e.relatedTarget))row.removeAttribute('data-drop')};
+    row.ondrop=e=>{
+      if(!dragged)return;
+      e.preventDefault();const moving=dragged;endDrag();
+      movePrompt(moving,orderedIds().indexOf(id));
+    };
+  }
   function makeRow(id){
     const row=el('promptTemplate').content.firstElementChild.cloneNode(true);
     const header=row.querySelector('.prompt-toggle'),editor=row.querySelector('.prompt-edit');
     const title=row.querySelector('.prompt-title'),text=row.querySelector('.prompt-text'),copyButton=row.querySelector('.prompt-copy');
+    bindMoves(row,id);
     editor.id='prompt-editor-'+id;header.setAttribute('aria-controls',editor.id);
     header.onclick=()=>{editing=editing===id?null:id;render()};
     row.querySelector('.prompt-done').onclick=()=>{editing=null;render();header.focus({preventScroll:true})};
@@ -1587,12 +1683,29 @@ const promptShelf=(()=>{
   }
   function render(){
     for(const [id,row] of rows)if(!records.get(id)?.value){row.remove();rows.delete(id);if(editing===id)editing=null}
-    for(const [id,{value}] of records){
-      if(!value)continue;
-      let row=rows.get(id);if(!row){row=makeRow(id);rows.set(id,row);list.append(row)}
+    const ids=orderedIds();
+    if(ids.length<2)ordering=false;
+    shelf.toggleAttribute('data-ordering',ordering);
+    reorder.hidden=contents.hidden||ids.length<2;
+    reorder.textContent=ordering?'Done':'Reorder';
+    reorder.setAttribute('aria-pressed',String(ordering));
+    el('addPrompt').hidden=ordering;
+    for(const [index,id] of ids.entries()){
+      const value=records.get(id).value;
+      let row=rows.get(id);if(!row){row=makeRow(id);rows.set(id,row)}
+      const at=list.children[index]||null;
+      if(row!==at){
+        if(row.parentElement===list&&list.moveBefore)list.moveBefore(row,at);
+        else list.insertBefore(row,at);
+      }
       const name=value.title.trim()||'Untitled prompt',header=row.querySelector('.prompt-toggle'),copyButton=row.querySelector('.prompt-copy');
       header.firstElementChild.textContent=name;header.title=name;header.setAttribute('aria-expanded',String(editing===id));
-      row.querySelector('.prompt-edit').hidden=editing!==id;
+      row.querySelector('.prompt-edit').hidden=ordering||editing!==id;
+      row.querySelector('.prompt-grip').textContent=name;
+      const up=row.querySelector('.prompt-up'),down=row.querySelector('.prompt-down');
+      up.disabled=index===0;down.disabled=index===ids.length-1;
+      up.setAttribute('aria-label','Move '+name+' up');
+      down.setAttribute('aria-label','Move '+name+' down');
       for(const [selector,field] of [['.prompt-title','title'],['.prompt-text','text']]){
         const input=row.querySelector(selector);if(input.value!==value[field])input.value=value[field];
       }
@@ -1631,6 +1744,11 @@ const promptShelf=(()=>{
         record(id,other,{title:value.title===base?.title?other.title:value.title,text:value.text===base?.text?other.text:value.text});
       }
     }
+    // Follow GitHub unless this device has a move waiting to sync.
+    // Keep IDs added elsewhere and exclude removals after merging the text.
+    const shared=orderedIds([...remote.keys(),...order.ids]);
+    const ids=order.pending?orderedIds():shared;
+    saveOrder(ids,!sameOrder(ids,shared));
     return keptBoth;
   }
   async function sync(){
@@ -1644,7 +1762,8 @@ const promptShelf=(()=>{
         keptBoth=merge(parseFile(file.text),file.sha)||keptBoth;render();
         if(!dirty()){message(rows.size?'Up to date with GitHub.':'');return}
         const sent=new Map(Array.from(records,([id,r])=>[id,r.value]));
-        const templates=Array.from(sent,([id,v])=>v&&{id,...v}).filter(Boolean);
+        const sentOrder=orderedIds();
+        const templates=sentOrder.map(id=>({id,...sent.get(id)}));
         const content=encode(JSON.stringify({version:1,templates},null,2)+'\n');
         const w=await api(path,{method:'PUT',body:JSON.stringify({branch:'main',message:'Update prompt templates',content,...(file.sha?{sha:file.sha}:{})})});
         if(sessionId!==session)return;
@@ -1652,6 +1771,7 @@ const promptShelf=(()=>{
         if(!w.ok)throw apiError(w);
         // Inputs may have changed while the write was in flight.
         for(const [id,value] of sent)record(id,value,records.get(id)?.value||null);
+        if(sameOrder(sentOrder,orderedIds()))saveOrder(sentOrder,false);
         if(dirty()){again=true;draftStatus()}
         else message(keptBoth?'Saved both versions of a conflicting template.':'Saved to GitHub.');
         return;
@@ -1668,6 +1788,11 @@ const promptShelf=(()=>{
   }
   function disconnected(){clearTimeout(timer);again=false;if(dirty())draftStatus();else message(rows.size?'Saved on this device.':'')}
   window.addEventListener('storage',e=>{
+    if(e.key===orderKey){
+      try{order=readOrder();render();if(dirty())schedule()}
+      catch{message('Could not read the saved prompt order.')}
+      return;
+    }
     if(!e.key?.startsWith(prefix))return;
     const id=e.key.slice(prefix.length);
     try{
