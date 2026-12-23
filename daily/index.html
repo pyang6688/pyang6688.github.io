@@ -115,10 +115,10 @@
 .prompt-edit input,.prompt-edit textarea{width:100%;min-width:0;min-height:32px;padding:6px 8px;border:1px solid var(--edge);border-radius:4px;background:var(--paper);color:var(--ink);font:normal .88rem/1.45 var(--sans)}
 .prompt-edit textarea{max-height:40dvh;min-height:60px}
 .prompt-actions{justify-content:flex-start}.prompt-remove{margin-left:auto;color:var(--rust)}
-.prompt-head{gap:5px}
+.prompt-head{gap:4px}
 .prompt-head h3{margin-right:auto}
-#promptShelf #toggleShelf{padding-right:0}
-#reorderPrompts{padding-inline:5px}
+#promptShelf #toggleShelf{padding-right:0;gap:5px;font-size:.925rem;letter-spacing:-.015em}
+#reorderPrompts,#addPrompt{flex:none;white-space:nowrap;padding-inline:4px}
 #promptShelf[data-ordering] .prompt-head{position:sticky;top:0;z-index:1;background:#f3f2eb;padding-bottom:4px}
 #promptShelf[data-ordering] #reorderPrompts{background:var(--rust);color:white;border-color:var(--rust)}
 #promptShelf[data-ordering] .prompt-item{scroll-margin-top:46px}
