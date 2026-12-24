@@ -16,6 +16,7 @@
 .field h3,.carry h3{font:600 1.13rem var(--serif);margin:0}.tools,.task-item,.block-head{display:flex;align-items:center;gap:8px}.tools{flex-wrap:wrap}.task-item{margin:8px 0}.task-item input[type=checkbox]{min-height:0;width:18px;height:18px;flex:none;accent-color:var(--rust);cursor:pointer}.task-item input[type=text]{min-width:0;flex:1;border:0;border-radius:0;border-bottom:1px solid var(--edge);background:transparent}.task-item:has(input:checked) input[type=text]{text-decoration:line-through;color:var(--muted)}.note-text{white-space:pre-wrap}.carry{margin:0 clamp(18px,3vw,36px);padding:18px 0;border-top:1px solid var(--edge)}.carry p,.origin,.empty{font-size:.85rem;color:var(--muted)}.carry label{cursor:pointer;overflow-wrap:anywhere;flex:1}.origin{font-variant-numeric:tabular-nums}.block{padding:12px;margin:10px 0;background:#f5f4ed;border:1px solid var(--edge);border-radius:6px}.block-head{justify-content:space-between;flex-wrap:wrap;margin-bottom:8px}.block input{width:9rem}.block textarea{font:14px/1.5 ui-monospace,monospace;background:var(--paper);border:1px solid var(--edge);padding:8px;min-height:76px}.formula{overflow-x:auto;text-align:center;padding:8px;font-size:1.18rem}.formula:empty{display:none}.task-item button,.block-head button{font-size:.78rem}.sheet{border-top:3px solid var(--rust)}.sheet-body{padding-top:22px}
 
 .note-editor{min-height:240px;margin:10px 0 0;padding:12px 4px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.85;border-block:1px solid var(--edge);outline-offset:4px}
+.note-editor a.note-link{cursor:pointer;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.16em;overflow-wrap:anywhere}
 .note-editor:focus-visible{outline:2px solid var(--rust)}
 .note-editor:empty:before{content:"Write a note or paste a screenshot…";color:var(--muted);pointer-events:none}
 .note-math,.note-passage{grid-template-columns:minmax(0,1fr) auto;column-gap:.35rem}
@@ -720,13 +721,95 @@ async function pasteImages(files,range,rawMode=false){
     prepareAtomEdges(note);writeBesideAtom(last,true);commitJournal();
   }catch(e){notice(day,'Screenshot was not inserted.',e.message)}
 }
-function noteTokens(s){
+// A web address stays plain text in Markdown. Treat the whole address as one
+// token so query strings and underscores are never interpreted as formatting.
+const webPattern=/(?<![a-z0-9@./+-])(?<web>(?:https?:\/\/|www\.|(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+(?:com|org|net|edu|gov|io|ai|co|uk|cn|de|fr|us|ca|au|jp|it|ch|eu|me|cc|dev|app|info|xyz|tech|research|science)(?=[/:?#\s.,;!)}\]，。；！？、*_~<>"'\x60]|$))[^\s<>"'\x60\\\u200b，。；！？、【】（）“”‘’]*)/;
+function webToken(match){
+  let raw=match.groups.web.replace(/[.,:;!?…]+$/,'');
+  // Keep paired parentheses in URLs such as Wikipedia article titles.
+  const pairs={')':'(',']':'[','}':'{'},extra={};
+  while(Object.hasOwn(pairs,raw.at(-1))){
+    const end=raw.at(-1);
+    extra[end]??=raw.split(end).length-raw.split(pairs[end]).length;
+    if(extra[end]--<=0)break;
+    raw=raw.slice(0,-1).replace(/[.,:;!?…]+$/,'');
+  }
+  const marker=/(\*{1,2}|_{1,2}|~~)$/.exec(match.input.slice(Math.max(0,match.index-2),match.index))?.[0];
+  if(marker&&raw.endsWith(marker))raw=raw.slice(0,-marker.length);
+  try{
+    const url=new URL(/^https?:\/\//i.test(raw)?raw:'https://'+raw);
+    if(!/^https?:$/.test(url.protocol)||!url.hostname||url.username||url.password||/^www\.?$/i.test(raw))return;
+    return {kind:'link',raw,href:url.href,start:match.index};
+  }catch{}
+}
+function noteLink(link){
+  const a=element('a',link.raw);
+  a.className='note-link';a.href=link.href;a.target='_blank';a.rel='noopener noreferrer';
+  a.dataset.address=link.raw;a.title='Open in new tab · Alt/Option-click to edit';
+  return a;
+}
+note.addEventListener('click',e=>{
+  const a=e.target.closest('a.note-link');if(!a)return;
+  // Editable anchors don't navigate on a normal click in most browsers.
+  e.preventDefault();
+  if(e.altKey||e.shiftKey||!getSelection().isCollapsed)return;
+  if(a.textContent===a.dataset.address)window.open(a.href,'_blank','noopener,noreferrer');
+});
+// Let users edit or delete a link like any other text. Never leave a changed
+// label pointing to its old destination while the user finishes the edit.
+function releaseEditedLinks(){
+  for(const a of note.querySelectorAll('a.note-link')){
+    if(a.textContent===a.dataset.address&&!a.querySelector('br,div,p'))continue;
+    const s=getSelection(),{anchorNode,anchorOffset,focusNode,focusOffset}=s;
+    const inside=a.contains(anchorNode)||a.contains(focusNode);
+    a.replaceWith(...a.childNodes);
+    if(inside&&anchorNode?.isConnected&&focusNode?.isConnected)
+      s.setBaseAndExtent(anchorNode,anchorOffset,focusNode,focusOffset);
+  }
+}
+const checkedForLinks=new WeakMap();
+function finishNoteLinks(){
+  // Run after the native newline so the next line stays outside the link.
+  // Only split changed text nodes, leaving selections and math controls intact.
+  const walker=document.createTreeWalker(note,NodeFilter.SHOW_ELEMENT|NodeFilter.SHOW_TEXT,{
+    acceptNode(n){
+      if(n.nodeType===Node.TEXT_NODE)return NodeFilter.FILTER_ACCEPT;
+      if(atoms.has(n)||n.matches('a,[contenteditable=false]'))return NodeFilter.FILTER_REJECT;
+      return NodeFilter.FILTER_SKIP;
+    }
+  }),pending=[];
+  for(let t=walker.nextNode();t;t=walker.nextNode()){
+    if(!/[.:]/.test(t.data)||checkedForLinks.get(t)===t.data)continue;
+    checkedForLinks.set(t,t.data);pending.push(t);
+  }
+  for(const text of pending){
+    for(const link of noteTokens(text.data,true).reverse()){
+      if(link.kind!=='link')continue;
+      const end=link.start+link.raw.length,r=selectionInNote();
+      const point=r?.collapsed&&r.startContainer===text?r.startOffset:-1;
+      const tail=text.splitText(end),label=text.splitText(link.start);
+      const a=noteLink(link);label.replaceWith(a);
+      if(point===end){r.setStart(tail,0);r.collapse(true);place(r)}
+      else if(point>link.start&&point<end){r.setStart(a.firstChild,point-link.start);r.collapse(true);place(r)}
+    }
+  }
+}
+
+const inlinePattern=/(`+)(?!`)([^\n]*?)\1(?!`)|\\\$|\$\$([^\n]+?)\$\$|\$`([\s\S]*?)`\$|\$(?![\s$])((?:\\.|[^$\n\\])+?)(?<!\s)\$(?!\d)|!\[Screenshot\]\(images\/([a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}\.(?:png|jpg|webp|gif))(?: "width=(100|[1-9]\d)%")?\)/g;
+const inlineTokens=new RegExp(inlinePattern.source+'|'+webPattern.source,'gi');
+function noteTokens(s,links=false){
   const result=[];let cursor=0;
   function prose(text){
     // Skip inline code and escaped dollars when looking for inline math.
-    const re=/(`+)(?!`)([^\n]*?)\1(?!`)|\\\$|\$\$([^\n]+?)\$\$|\$`([\s\S]*?)`\$|\$(?![\s$])((?:\\.|[^$\n\\])+?)(?<!\s)\$(?!\d)|!\[Screenshot\]\(images\/([a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}\.(?:png|jpg|webp|gif))(?: "width=(100|[1-9]\d)%")?\)/g;
+    const re=inlineTokens;
     let at=0;
     for(const m of text.matchAll(re)){
+      if(m.groups.web){
+        if(!links)continue;
+        const link=webToken(m);
+        if(link){result.push(text.slice(at,m.index),link);at=m.index+link.raw.length}
+        continue;
+      }
       if(m[6]){
         result.push(text.slice(at,m.index),{kind:'image',name:m[6],width:Number(m[7])||null,body:'',raw:m[0]});at=m.index+m[0].length;continue;
       }
@@ -990,8 +1073,9 @@ function pieces(source){
   function plain(text){if(text)parent.append(makeText(text))}
   const names={'**':'bold','__':'bold','*':'italic','_':'italic','~~':'strikeThrough'};
   let offset=0;
-  for(const token of noteTokens(source)){
+  for(const token of noteTokens(source,true)){
     const base=offset;offset+=typeof token==='string'?token.length:atomSource(token).length;
+    if(token.kind==='link'){parent.append(noteLink(token));continue}
     if(typeof token!=='string'){parent.append(atom(token));continue}
     if(/^(?: {0,3}(?:`{3,}|~{3,})| *\$\$[ \t]*(?:\r?\n|$))/.test(token)){plain(token);continue}
     const re=/(`+)[^\n]*?\1(?!`)|\\[^\n]|!?\[[^\]\n]*\]\([^\n]*?\)|<hr\s*\/?>|<\/?(b|strong|i|em|u|ins|s|strike|del)>|^ {0,3}(?:-{3,}|\*{3,})[ \t]*(?=\r?$)|\*\*|__|~~|\*|_/gmi;
@@ -1311,7 +1395,9 @@ note.addEventListener('beforeinput',e=>{
       e.preventDefault();removeNoteAtom(node);return;
     }
   }
-  if(e.inputType==='insertParagraph'||e.inputType==='insertLineBreak'){e.preventDefault();document.execCommand('insertText',false,'\n')}
+  if(e.inputType==='insertParagraph'||e.inputType==='insertLineBreak'){
+    e.preventDefault();document.execCommand('insertText',false,'\n');finishNoteLinks();
+  }
 });
 note.addEventListener('paste',e=>{
   if(guardEquation(e))return;
@@ -1320,7 +1406,10 @@ note.addEventListener('paste',e=>{
   if(files.length){
     const range=selectionInNote();
     if(range)pasteImages(files,range.cloneRange());
-  }else document.execCommand('insertText',false,e.clipboardData.getData('text/plain'));
+  }else{
+    document.execCommand('insertText',false,e.clipboardData.getData('text/plain'));
+    finishNoteLinks();
+  }
 });
 el('entry').addEventListener('paste',e=>{
   const files=Array.from(e.clipboardData.files).filter(f=>f.type.startsWith('image/'));
@@ -1342,10 +1431,10 @@ function typesetAtCaret(){
 }
 note.oninput=e=>{
   if(el('atomInspector').contains(e.target))return;
-  if(!e.isComposing)typesetAtCaret();
+  if(!e.isComposing){releaseEditedLinks();typesetAtCaret()}
   commitJournal();
 };
-note.addEventListener('compositionend',()=>{typesetAtCaret();commitJournal()});
+note.addEventListener('compositionend',()=>{releaseEditedLinks();typesetAtCaret();commitJournal()});
 window.addEventListener('load',()=>note.querySelectorAll('.note-math,.note-passage').forEach(paintAtom));
 async function entryFiles(){
   async function tree(ref){const r=await api('/git/trees/'+ref);if(!r.ok)throw apiError(r);const t=await r.json();if(t.truncated)throw Error('GitHub returned an incomplete file list.');return t.tree}
@@ -1489,7 +1578,7 @@ function correctNote(source){
     }
     return out+correctEnglish(part.slice(from));
   }
-  return noteTokens(source).map(t=>typeof t!=='string'?atomSource(t):
+  return noteTokens(source,true).map(t=>typeof t!=='string'?atomSource(t):
     /^(?: {0,3}(?:`{3,}|~{3,})| *\$\$[ \t]*(?:\r?\n|$))/.test(t)?t:prose(t)).join('');
 }
 
