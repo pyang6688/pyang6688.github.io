@@ -39,8 +39,7 @@
 #inlineDialog button{font-size:.82rem;min-height:30px;padding:3px 9px}
 #inlineDialog .tools{gap:6px;margin-left:auto}
 #inlineInput{width:100%;margin:9px 0 12px;background:#fff;font:1rem/1.5 var(--mono)}
-#inlinePreview{flex:1 1 7rem;min-width:0;max-width:100%;overflow:auto;padding:2px 0;font:1.14rem/1.5 var(--serif)}
-#inlinePreview .katex{font-size:1em}
+#inlinePreview{flex:1 1 7rem;min-width:0;max-width:100%;overflow:auto;padding:2px 0;font:var(--note-size)/1.5 var(--note-face)}
 #inlinePreview:empty::before{content:'Preview';color:var(--muted);font:.82rem var(--sans)}
 #inlinePreview.error{font:500 .82rem var(--sans);color:var(--rust)}
 #inlineDialog #removeInline{color:var(--rust);border:0;padding:0 4px}
@@ -52,8 +51,28 @@
 .note-code .keyword{color:#743b72}.note-code .string{color:#31694c}.note-code .comment{color:#62695c;font-style:italic}.note-code .numeric{color:#93412b}
 #atomInspector{display:block;margin:8px 0;padding:10px 12px;border:1px solid var(--edge);border-radius:6px;background:#f4f2e9;white-space:normal;line-height:1.4}
 #atomInspector label{font:600 .85rem var(--sans)}#atomInspector textarea{margin:6px 0;padding:8px;border:1px solid var(--edge);background:var(--paper);font:.94rem/1.5 ui-monospace,monospace}#atomLanguage{width:8rem}#atomInspector button{min-height:28px}
-.note-passage{display:grid;align-items:start;margin:.5em 0;padding:.65em .9em;border-left:2px solid var(--edge);white-space:normal;overflow-wrap:anywhere}.note-passage>.tex-preview{min-width:0}.note-passage :is(h3,h4,h5){margin:.45em 0;font-family:var(--serif)}.passage-display{display:block;overflow-x:auto;text-align:center;margin:.45em 0}.passage-break{display:block;height:.65em}.passage-error{color:var(--rust);font-family:monospace}.note-passage>.tex-preview:empty::before{content:"LaTeX passage";color:var(--muted)}
-.note-editor{font:1.075rem/1.8 var(--sans)}.note-editor .katex{font-size:var(--equation-size,1em)}.note-editor[data-math-size=small]{--equation-size:.85em}.note-editor[data-math-size=large]{--equation-size:1.2em}.note-editor[data-math-size=larger]{--equation-size:1.4em}.note-editor .katex-display{margin:.45em 0}.note-passage :is(h3,h4,h5){font-weight:normal}.note-image{display:block;max-width:100%;margin:.55em 0}.note-image img{display:block;max-width:100%;height:auto}
+.note-passage{display:grid;align-items:start;margin:.5em 0;padding:.65em .9em;border-left:2px solid var(--edge);white-space:normal;overflow-wrap:anywhere}.note-passage>.tex-preview{min-width:0}.note-passage :is(h3,h4,h5){margin:.45em 0;font-family:inherit;font-weight:normal}
+.note-passage h3{font-size:1.15em}
+.passage-display{display:block;overflow-x:auto;text-align:center;margin:.45em 0}.passage-break{display:block;height:.65em}.passage-error{color:var(--rust);font-family:monospace}.note-passage>.tex-preview:empty::before{content:"LaTeX passage";color:var(--muted)}
+/* Saved math, live LaTeX passages and the inline preview share one set of
+   reading preferences. Changing them never modifies the equation source. */
+#noteSection{--note-size:1.17rem;--note-face:var(--serif)}
+#noteSection[data-reading-font=sans]{--note-face:var(--sans)}
+#noteSection[data-reading-font=mono]{--note-face:var(--mono)}
+#noteSection[data-reading-size=compact]{--note-size:1.05rem}
+#noteSection[data-reading-size=large]{--note-size:1.36rem}
+#noteSection[data-math-size=small]{--equation-size:.85em}
+#noteSection[data-math-size=large]{--equation-size:1.2em}
+#noteSection[data-math-size=larger]{--equation-size:1.4em}
+#noteSection .katex{font-size:var(--equation-size,1em)}
+/* KaTeX sets variables separately from numbers. Leave its operators, sized
+   delimiters and explicit math alphabets in their specialized fonts. */
+#noteSection[data-math-font=sans] .katex{font-family:KaTeX_SansSerif,KaTeX_Main,math,sans-serif}
+#noteSection[data-math-font=mono] .katex{font-family:KaTeX_Typewriter,KaTeX_Main,math,monospace}
+#noteSection[data-math-font=sans] .katex :is(.mathnormal,.boldsymbol){font-family:KaTeX_SansSerif,system-ui,KaTeX_Math,sans-serif}
+#noteSection[data-math-font=mono] .katex :is(.mathnormal,.boldsymbol){font-family:KaTeX_Typewriter,ui-monospace,KaTeX_Math,monospace}
+#noteSection .katex .mathrm{font-family:KaTeX_Main,math,serif}
+.note-editor .katex-display{margin:.45em 0}.note-image{display:block;max-width:100%;margin:.55em 0}.note-image img{display:block;max-width:100%;height:auto}
 .figure-frame{position:relative;display:block;width:fit-content;max-width:100%}
 .figure-frame[data-sized] img{width:100%}.figure-frame .figure-preview{display:block}
 .figure-grip{position:absolute;right:0;bottom:0;width:29px;height:29px;min-height:0;padding:0;cursor:ew-resize;touch-action:none;user-select:none;color:white;background:#373b33de;border:1px solid #fff;border-radius:5px;font:18px/1 var(--sans)}
@@ -88,7 +107,8 @@
 .side #researchInfo{padding:0;border:0}.side #researchInfo summary,.side #researchInfo p{font-size:.77rem;color:var(--muted)}.side #researchInfo p{margin:.4rem 0}
 .figure-tools{display:flex;flex-wrap:wrap;gap:.35rem;margin-top:.25rem}.figure-tools button{font:500 .76rem var(--sans);min-height:26px;padding:2px 7px;color:var(--muted)}.atom-caret{white-space:pre-wrap}
 #formatBar{display:flex;align-items:center;flex-wrap:wrap;gap:4px;margin:12px 0 0;padding:6px 0;border-top:1px solid var(--edge);font:500 .85rem var(--sans)}#formatBar select{max-width:100%;font:inherit;color:var(--ink);background:var(--paper);border:1px solid var(--edge);border-radius:5px;padding:4px;min-height:32px}#formatBar button{min-height:32px;min-width:32px;border:1px solid transparent;background:transparent;padding:3px 7px}#formatBar button:hover,#formatBar button[aria-pressed=true]{background:var(--rust-soft);color:var(--rust)}#formatBar .glyph{font:1.12rem Georgia,serif}#formatBar button:focus-visible,#formatBar select:focus-visible{outline:2px solid var(--rust)}
-.note-editor{margin-top:0;font:1.17rem/1.75 var(--serif);font-kerning:normal}.note-editor[data-reading-font=sans]{font-family:var(--sans)}.note-editor[data-reading-font=mono]{font-family:var(--mono)}.note-editor[data-reading-size=compact]{font-size:1.05rem}.note-editor[data-reading-size=large]{font-size:1.36rem}.note-editor hr{border:0;border-top:1px solid var(--edge);margin:.7em 0}.note-editor ins{text-decoration:underline;text-underline-offset:.12em}
+.note-editor{margin-top:0;font:var(--note-size)/1.75 var(--note-face);font-kerning:normal}
+.note-editor hr{border:0;border-top:1px solid var(--edge);margin:.7em 0}.note-editor ins{text-decoration:underline;text-underline-offset:.12em}
 #grammarPanel{margin:8px 0;font-size:.9rem}#undoGrammar{margin-left:8px}
 #auth{position:relative;z-index:8;font:500 .86rem/1.5 var(--sans)}
 #auth summary{list-style:none;display:flex;align-items:center;gap:.45rem;padding:5px 10px;cursor:pointer;border:1px solid var(--edge);border-radius:5px;background:var(--paper);white-space:nowrap}
@@ -159,6 +179,12 @@
 <div id="formatBar" role="group" aria-label="Note formatting">
 <select id="noteFont" aria-label="Notes font" title="Notes font on this device"><option value="serif">Serif</option><option value="sans">Sans serif</option><option value="mono">Monospace</option></select>
 <select id="noteSize" aria-label="Notes text size" title="Notes text size on this device"><option value="compact">Small</option><option value="normal" selected>Regular</option><option value="large">Large</option></select>
+<select id="mathFont" aria-label="Equation font" title="Choose a math font. Auto follows the notes font on this device.">
+  <option value="auto">Math · Auto</option>
+  <option value="serif">Math · Serif</option>
+  <option value="sans">Math · Sans</option>
+  <option value="mono">Math · Mono</option>
+</select>
 <select id="mathSize" aria-label="Equation size" title="Equation size relative to note text"><option value="small">Math 85%</option><option value="normal" selected>Math 100%</option><option value="large">Math 120%</option><option value="larger">Math 140%</option></select>
 <button type="button" class="glyph" data-command="bold" aria-label="Bold" aria-pressed="false" title="Bold (⌘/Ctrl+B)"><b>B</b></button>
 <button type="button" class="glyph" data-command="italic" aria-label="Italic" aria-pressed="false" title="Italic (⌘/Ctrl+I)"><i>I</i></button>
@@ -1180,16 +1206,24 @@ for(const button of formatButtons){
   };
 }
 if(document.queryCommandState)document.addEventListener('selectionchange',showActiveMarks);
-for(const [id,attr] of [['noteFont','readingFont'],['noteSize','readingSize'],['mathSize','mathSize']]){
+function applyReadingPreferences(){
+  const prefs=el('noteSection').dataset;
+  prefs.readingFont=el('noteFont').value;
+  prefs.readingSize=el('noteSize').value;
+  prefs.mathSize=el('mathSize').value;
+  const mathFont=el('mathFont').value;
+  prefs.mathFont=mathFont==='auto'?prefs.readingFont:mathFont;
+}
+for(const id of ['noteFont','noteSize','mathFont','mathSize']){
   const select=el(id),key='daily-progress-'+id;
   let saved;try{saved=localStorage.getItem(key)}catch{}
   if(Array.from(select.options).some(o=>o.value===saved))select.value=saved;
-  note.dataset[attr]=select.value;
   select.onchange=()=>{
-    note.dataset[attr]=select.value;
+    applyReadingPreferences();
     try{localStorage.setItem(key,select.value)}catch{}
   };
 }
+applyReadingPreferences();
 
 function closeInspector(focus,after=true){
   if(inlineDraft)finishInline('dismiss');
