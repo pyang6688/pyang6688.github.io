@@ -19,6 +19,10 @@
 .note-editor a.note-link{cursor:pointer;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.16em;overflow-wrap:anywhere}
 .note-editor:focus-visible{outline:2px solid var(--rust)}
 .note-editor:empty:before{content:"Write a note or paste a screenshot…";color:var(--muted);pointer-events:none}
+/* Outer journal marks never decide the weight of a LaTeX passage. */
+.note-math,.note-passage{font-weight:400;font-style:normal}
+#atomInspector .tex-bold,#inlineDialog .tex-bold{min-width:30px;padding:3px 7px;font:bold 1rem Georgia,serif}
+.tex-bold[aria-pressed=true]{color:var(--rust);background:var(--rust-soft);border-color:var(--rust)}
 .note-math,.note-passage{grid-template-columns:minmax(0,1fr) auto;column-gap:.35rem}
 .note-math{vertical-align:baseline;max-width:100%;color:var(--ink)}
 .note-math>.tex-preview{min-width:0;overflow-x:auto}
@@ -193,13 +197,13 @@
 <button type="button" data-command="insertHorizontalRule" title="Insert a horizontal divider">Divider</button></div><div id="grammarPanel" hidden><span id="grammarHelp" role="status"></span><button type="button" id="undoGrammar" hidden>Undo</button></div></div>
 <div id="note" class="note-editor" contenteditable="true" role="textbox" aria-labelledby="notesLabel" aria-multiline="true" spellcheck="true"></div>
 <dialog id="inlineDialog" aria-labelledby="inlineLabel">
-  <div class="row"><label id="inlineLabel" for="inlineInput">Inline math</label><button type="button" id="removeInline" hidden>Remove equation</button></div>
+  <div class="row"><label id="inlineLabel" for="inlineInput">Inline math</label><div class="tools"><button type="button" class="tex-bold" id="inlineBold" aria-pressed="false" aria-label="Toggle LaTeX bold" title="Toggle bold (⌘/Ctrl+B)">B</button><button type="button" id="removeInline" hidden>Remove equation</button></div></div>
   <input type="text" id="inlineInput" aria-describedby="inlinePreview" placeholder="LaTeX, e.g. x_i^2 + \beta" spellcheck="false" autocapitalize="off" autocomplete="off" enterkeyhint="done" autofocus>
   <div class="row"><div id="inlinePreview" aria-live="polite"></div>
     <div class="tools"><button type="button" id="cancelInline">Cancel</button><button type="button" id="applyInline" class="primary">Insert</button></div>
   </div>
 </dialog>
-<div id="atomInspector" contenteditable="false" hidden><div class="row"><label for="atomInput" id="atomLabel">LaTeX</label><label id="langRow">Language <input id="atomLanguage" autocomplete="off" spellcheck="false"></label></div><textarea id="atomInput" rows="3" spellcheck="false"></textarea><div class="tools"><button id="finishAtom" class="primary">Done</button><button id="textBeforeAtom" type="button">Text before</button><button id="textAfterAtom" type="button">Text after</button><button id="removeAtom">Remove</button></div></div></section></div>
+<div id="atomInspector" contenteditable="false" hidden><div class="row"><label for="atomInput" id="atomLabel">LaTeX</label><button type="button" class="tex-bold" id="blockBold" aria-pressed="false" aria-label="Toggle LaTeX bold" title="Toggle bold (⌘/Ctrl+B)">B</button><label id="langRow">Language <input id="atomLanguage" autocomplete="off" spellcheck="false"></label></div><textarea id="atomInput" rows="3" spellcheck="false"></textarea><div class="tools"><button id="finishAtom" class="primary">Done</button><button id="textBeforeAtom" type="button">Text before</button><button id="textAfterAtom" type="button">Text after</button><button id="removeAtom">Remove</button></div></div></section></div>
 <p id="equationHint" role="status" hidden></p>
 <div id="rawPane" hidden><label class="raw-label" for="entry">Entry Markdown</label><textarea id="entry" spellcheck="false" aria-describedby="status"></textarea></div></div>
 <section class="carry" aria-labelledby="carryTitle"><div class="row"><h3 id="carryTitle">Unfinished from earlier days</h3><button id="refreshTasks">Refresh</button></div><div id="backlog"></div><p id="backlogState" role="status"></p><p id="taskUpdate" role="status"></p></section><footer class="sheet-foot"><div class="actions"><p id="status" role="status"></p><button id="retry">Sync now</button></div><p id="err" role="alert"></p><div id="conflict" hidden><p>The repository has a different version. Copy your draft if you want to keep both.</p><button id="useRemote">Use repository version</button> <button id="useLocal">Keep my draft</button></div></footer></article>
@@ -879,7 +883,8 @@ function codeView(source){
   code.append(makeText(source.slice(cursor)));return code;
 }
 // Read the text-mode commands used in notes, and pass math to KaTeX.
-function renderPassage(root,source,depth=0){
+const passageMath=new WeakMap();
+function renderPassage(root,source,depth=0,ranges=[],offset=0){
   if(depth>24){root.append(makeText(source));return}
   const commands=/\\begin\{(align\*?|alignat\*?|gather\*?|equation\*?|aligned|gathered|cases|matrix|pmatrix|bmatrix)\}|\\(section|subsection|subsubsection|paragraph)\*?\{|\\(textbf|textit|emph|texttt)\{|\\\(|\\\[|\$\$?|\\[%$#&_{}]|\\\\|\\par\b|%[^\n]*|\n[ \t]*\n(?:[ \t]*\n)*|~/g;
   let pos=0;
@@ -912,13 +917,14 @@ function renderPassage(root,source,depth=0){
       if(end<0){plain(source.slice(m.index));return}
       const tags={section:'h3',subsection:'h4',subsubsection:'h5',paragraph:'strong',textbf:'strong',textit:'em',emph:'em',texttt:'code'};
       const child=element(tags[heading||style]);
-      renderPassage(child,source.slice(pos,end),depth+1);root.append(child);
+      renderPassage(child,source.slice(pos,end),depth+1,ranges,offset+pos);root.append(child);
       pos=end+1;
     }else if(env||['$','$$','\\(','\\['].includes(token)){
       const delimiter=env?'\\end{'+env+'}':({'\\(':'\\)','\\[':'\\]'})[token]||token;
       const end=mathEnd(pos,delimiter);
       if(end<0){plain(token);continue}
       const after=end+delimiter.length;
+      ranges.push({left:offset+m.index,from:offset+pos,to:offset+end,right:offset+after});
       const raw=source.slice(m.index,after),expr=env?raw:source.slice(pos,end);
       const display=!!env||token==='$$'||token==='\\[';
       const math=element('span');math.className=display?'passage-display':'passage-inline';
@@ -943,7 +949,8 @@ function paintAtom(node){
   // Repaint only the preview so the Edit button stays in place while typing.
   const preview=node.querySelector('.tex-preview');
   if(a.kind==='passage'){
-    preview.replaceChildren();renderPassage(preview,a.body);return;
+    const ranges=[];passageMath.set(node,ranges);
+    preview.replaceChildren();renderPassage(preview,a.body.replace(/\r\n?/g,'\n'),0,ranges);return;
   }
   const display=a.block||a.body.includes('\n');
   node.classList.toggle('display-math',display);
@@ -1182,15 +1189,117 @@ function selectionInNote(){
 function place(r){note.focus({preventScroll:true});const s=getSelection();s.removeAllRanges();s.addRange(r);rememberedRange=r.cloneRange()}
 document.addEventListener('selectionchange',()=>{const r=selectionInNote();if(r)rememberedRange=r.cloneRange()});
 const formatBar=el('formatBar'),formatButtons=Array.from(formatBar.querySelectorAll('[data-command]'));
+// The source fields are plain-text controls, so native formatBold would
+// otherwise do nothing or act on the last selection in the journal.
+function latexField(field){
+  if(field===el('inlineInput'))return !!inlineDraft;
+  return field===el('atomInput')&&editingAtom&&atoms.get(editingAtom).kind!=='code';
+}
+function boldGroup(source,start,end){
+  // Track all braces so nested fractions, formatting and escaped braces
+  // don't make us remove the wrong closing brace.
+  const stack=[];
+  for(const m of source.matchAll(/%[^\n]*|\\(textbf|mathbf|boldsymbol|bm)\s*\{|\\.|[{}]/g)){
+    if(m[1]||m[0]==='{'){
+      stack.push(m[1]?{at:m.index,body:m.index+m[0].length}:null);
+    }else if(m[0]==='}'){
+      const g=stack.pop();
+      if(g&&((start>=g.body&&end<=m.index)||(start===g.at&&end===m.index+1)))
+        return {...g,close:m.index};
+    }
+  }
+  return null;
+}
+function boldTarget(field){
+  const source=field.value;
+  let start=field.selectionStart,end=field.selectionEnd,mathStart=0;
+  let math=field===el('inlineInput')||atoms.get(editingAtom)?.kind==='math';
+  if(!math){
+    // Reuse the renderer's math boundaries. Keep $...$ and \[...\]
+    // outside the bold command even when the delimiters are selected.
+    for(const part of passageMath.get(editingAtom)||[]){
+      if(start===part.left&&end===part.right){start=part.from;end=part.to}
+      if(start>=part.from&&end<=part.to){math=true;mathStart=part.from;break}
+    }
+  }
+  const group=boldGroup(source,start,end);
+  return {start,end,math,group:group&&group.at>=mathStart?group:null};
+}
+function replaceLatex(field,from,to,value,start,end){
+  const top=field.scrollTop;
+  field.focus({preventScroll:true});field.setSelectionRange(from,to);
+  const before=field.value;
+  // Use the native undo stack when the browser supports it.
+  let notified=false;
+  const onInput=()=>{notified=true};
+  field.addEventListener('input',onInput);
+  try{document.execCommand?.(value?'insertText':'delete',false,value)}catch{}
+  field.removeEventListener('input',onInput);
+  if(field.value===before)field.setRangeText(value,from,to,'end');
+  if(!notified)field.dispatchEvent(new Event('input',{bubbles:true}));
+  field.setSelectionRange(start,end);field.scrollTop=top;
+  showActiveMarks();
+}
+function toggleLatexBold(field){
+  const s=field.value,{start,end,math,group:g}=boldTarget(field);
+  if(g){
+    const content=s.slice(g.body,g.close);
+    // While typing, a second shortcut exits the group without erasing it.
+    if(start===end&&end===g.close&&content&&field.dataset.boldStart===String(g.at)){
+      delete field.dataset.boldStart;
+      field.focus({preventScroll:true});field.setSelectionRange(end+1,end+1);showActiveMarks();
+      return;
+    }
+    delete field.dataset.boldStart;
+    // Split a simple bold run when only some of its text was selected.
+    // Keep nested LaTeX commands intact when removing their outer wrapper.
+    if(start<end&&start>=g.body&&end<=g.close&&!/[\\{}$]/.test(content)){
+      const wrap=t=>t?s.slice(g.at,g.body)+t+'}':'';
+      const before=wrap(s.slice(g.body,start)),after=wrap(s.slice(end,g.close));
+      const left=g.at+before.length;
+      replaceLatex(field,g.at,g.close+1,before+s.slice(start,end)+after,left,left+end-start);
+      return;
+    }
+    const left=g.at+Math.max(0,start-g.body),right=g.at+Math.min(content.length,end-g.body);
+    replaceLatex(field,g.at,g.close+1,content,left,right);
+    return;
+  }
+  const command=math?'\\boldsymbol{':'\\textbf{';
+  if(start===end)field.dataset.boldStart=String(start);
+  else delete field.dataset.boldStart;
+  replaceLatex(field,start,end,command+s.slice(start,end)+'}',start+command.length,end+command.length);
+}
+for(const [field,button] of [[el('atomInput'),el('blockBold')],[el('inlineInput'),el('inlineBold')]]){
+  button.onmousedown=e=>e.preventDefault();
+  button.onclick=()=>{if(latexField(field))toggleLatexBold(field)};
+  const bold=e=>{
+    if(!latexField(field)||e.defaultPrevented||e.isComposing)return;
+    e.preventDefault();e.stopPropagation();toggleLatexBold(field);
+  };
+  field.addEventListener('keydown',e=>{
+    if((e.metaKey||e.ctrlKey)&&!e.shiftKey&&!e.altKey&&(e.key.toLowerCase()==='b'||e.code==='KeyB'))bold(e);
+  });
+  field.addEventListener('beforeinput',e=>{if(e.inputType==='formatBold')bold(e)});
+  for(const event of ['focus','select','selectionchange','input'])field.addEventListener(event,showActiveMarks);
+}
+
 function showActiveMarks(){
-  const active=!!selectionInNote();
+  const field=document.activeElement;
+  const latex=latexField(field),active=!latex&&!!selectionInNote();
+  const bold=!!(latex&&boldTarget(field).group);
+  if(latex)el(field===el('inlineInput')?'inlineBold':'blockBold').setAttribute('aria-pressed',String(bold));
   for(const button of formatButtons){
-    if(button.hasAttribute('aria-pressed'))button.setAttribute('aria-pressed',String(active&&document.queryCommandState(button.dataset.command)));
+    if(!button.hasAttribute('aria-pressed'))continue;
+    const pressed=latex?button.dataset.command==='bold'&&bold:active&&document.queryCommandState?.(button.dataset.command);
+    button.setAttribute('aria-pressed',String(!!pressed));
   }
 }
 for(const button of formatButtons){
   button.onmousedown=e=>e.preventDefault();
   button.onclick=()=>{
+    if(button.dataset.command==='bold'&&latexField(document.activeElement)){
+      toggleLatexBold(document.activeElement);return;
+    }
     const r=selectionInNote()||rememberedRange;
     closeInspector(false);
     if(!selectionInNote()||document.activeElement!==note){
@@ -1245,6 +1354,7 @@ function openInspector(node){
   el('atomInput').rows=a.kind==='passage'?10:3;
   el('atomInput').placeholder=a.kind==='passage'?'Paste prose and equations, e.g. Let $x$ be a real number.':'';
   el('langRow').hidden=a.kind!=='code';
+  el('blockBold').hidden=a.kind==='code';delete el('atomInput').dataset.boldStart;
   el('atomLanguage').value=a.lang||'';const input=el('atomInput');input.value=a.body;input.focus({preventScroll:true});
   input.setSelectionRange(input.value.length,input.value.length);
   const rect=input.getBoundingClientRect();
@@ -1312,7 +1422,7 @@ function inlineRange(){
 function openInline(node=null){
   const range=node?null:inlineRange();
   closeInspector(false);
-  inlineDraft={node,range};
+  inlineDraft={node,range};delete inlineInput.dataset.boldStart;
   inlineInput.value=node?atoms.get(node).body:inlineSource(range.toString().replaceAll(caretMarker,''));
   el('removeInline').hidden=!node;
   el('applyInline').textContent=node?'Done':'Insert';
@@ -1366,11 +1476,28 @@ document.addEventListener('pointerdown',e=>{
   const formula=e.target.closest('.inline-math');
   if(formula&&e.pointerType!=='mouse')formula.dataset.tools='';
 });
+// A new LaTeX block shouldn't sit inside the previous word's <b> tag.
+// Split only the surrounding inline marks, preserving both sides and any
+// existing embedded nodes. The caret after the block starts in plain text.
+function separateLatexBlock(node){
+  while(node.parentElement!==note){
+    const mark=node.parentElement;
+    if(!nodeMarks(mark).length&&!mark.classList.contains('atom-caret'))break;
+    const tail=mark.cloneNode(false);
+    if(originalMarks.has(mark))originalMarks.set(tail,originalMarks.get(mark));
+    while(node.nextSibling)tail.append(node.nextSibling);
+    mark.after(node);
+    if(tail.textContent||tail.childElementCount)node.after(tail);
+    if(!mark.textContent&&!mark.childElementCount)mark.remove();
+  }
+}
+
 function insertAtom(kind){
   const r=noteRange();
   if(touchesEquation(r)){equationHint();return}
   closeInspector(false);const picked=r.toString();r.deleteContents();
   const n=atom({kind,body:picked,lang:'',block:true});r.insertNode(n);
+  if(kind==='passage')separateLatexBlock(n);
   atomEdge(n,false);atomEdge(n,true);commitJournal();openInspector(n);
 }
 for(const [id,kind] of [['addLatex','passage'],['addCode','code']]){
