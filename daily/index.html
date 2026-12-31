@@ -69,13 +69,6 @@
 #noteSection[data-math-size=large]{--equation-size:1.2em}
 #noteSection[data-math-size=larger]{--equation-size:1.4em}
 #noteSection .katex{font-size:var(--equation-size,1em)}
-/* KaTeX sets variables separately from numbers. Leave its operators, sized
-   delimiters and explicit math alphabets in their specialized fonts. */
-#noteSection[data-math-font=sans] .katex{font-family:KaTeX_SansSerif,KaTeX_Main,math,sans-serif}
-#noteSection[data-math-font=mono] .katex{font-family:KaTeX_Typewriter,KaTeX_Main,math,monospace}
-#noteSection[data-math-font=sans] .katex :is(.mathnormal,.boldsymbol){font-family:KaTeX_SansSerif,system-ui,KaTeX_Math,sans-serif}
-#noteSection[data-math-font=mono] .katex :is(.mathnormal,.boldsymbol){font-family:KaTeX_Typewriter,ui-monospace,KaTeX_Math,monospace}
-#noteSection .katex .mathrm{font-family:KaTeX_Main,math,serif}
 .note-editor .katex-display{margin:.45em 0}.note-image{display:block;max-width:100%;margin:.55em 0}.note-image img{display:block;max-width:100%;height:auto}
 .figure-frame{position:relative;display:block;width:fit-content;max-width:100%}
 .figure-frame[data-sized] img{width:100%}.figure-frame .figure-preview{display:block}
@@ -111,6 +104,24 @@
 .side #researchInfo{padding:0;border:0}.side #researchInfo summary,.side #researchInfo p{font-size:.77rem;color:var(--muted)}.side #researchInfo p{margin:.4rem 0}
 .figure-tools{display:flex;flex-wrap:wrap;gap:.35rem;margin-top:.25rem}.figure-tools button{font:500 .76rem var(--sans);min-height:26px;padding:2px 7px;color:var(--muted)}.atom-caret{white-space:pre-wrap}
 #formatBar{display:flex;align-items:center;flex-wrap:wrap;gap:4px;margin:12px 0 0;padding:6px 0;border-top:1px solid var(--edge);font:500 .85rem var(--sans)}#formatBar select{max-width:100%;font:inherit;color:var(--ink);background:var(--paper);border:1px solid var(--edge);border-radius:5px;padding:4px;min-height:32px}#formatBar button{min-height:32px;min-width:32px;border:1px solid transparent;background:transparent;padding:3px 7px}#formatBar button:hover,#formatBar button[aria-pressed=true]{background:var(--rust-soft);color:var(--rust)}#formatBar .glyph{font:1.12rem Georgia,serif}#formatBar button:focus-visible,#formatBar select:focus-visible{outline:2px solid var(--rust)}
+#noteSection .color-trigger{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:30px;padding:3px 7px}
+#noteSection .color-trigger[aria-expanded=true]{color:var(--rust);background:var(--rust-soft)}
+.color-trigger span{border-bottom:3px solid var(--swatch,var(--ink));font:bold 1rem/1 Georgia,serif;min-width:16px;padding-bottom:1px}
+.color-trigger::after{content:"";border:4px solid transparent;border-top-color:currentColor;margin-top:5px}
+#notePalette{position:fixed;z-index:20;width:224px;max-width:calc(100vw - 16px);padding:10px;background:var(--paper);color:var(--ink);border:1px solid var(--edge);border-radius:9px;box-shadow:0 8px 28px #242a2629;font:550 .84rem/1.4 var(--sans)}
+#colorChoices{display:grid;grid-template-columns:repeat(5,1fr);gap:5px 6px}
+#colorChoices button{display:grid;place-items:center;min-height:34px;min-width:0;border:0;border-radius:5px;padding:3px;background:none}
+#colorChoices button:hover,#colorChoices button[aria-pressed=true]{background:var(--rust-soft)}
+#colorChoices button:before{content:"";width:23px;height:23px;background:var(--swatch);border-radius:50%;box-shadow:inset 0 0 0 1px #0002}
+#colorChoices button[aria-pressed=true]:before{outline:1.5px solid var(--ink);outline-offset:2px}
+#notePalette .color-actions{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:8px;padding-top:8px;border-top:1px solid var(--edge)}
+#notePalette .color-actions button,#notePalette .color-actions label{position:relative;display:flex;align-items:center;justify-content:center;gap:6px;flex:1;min-height:32px;border:1px solid var(--edge);border-radius:5px;background:transparent;padding:3px;font:inherit;color:var(--ink);cursor:pointer}
+#notePalette .color-actions label:before{content:"";width:16px;height:16px;border-radius:50%;background:conic-gradient(#db4343,#edbc3b,#3f9e63,#3a84d6,#a041a5,#db4343)}
+#notePalette .color-actions :is(label,button):hover{background:var(--rust-soft)}
+#notePalette label:focus-within{outline:2px solid var(--rust)}
+#customColor{position:absolute;inset:0;width:100%;height:100%;padding:0;opacity:0;cursor:pointer}
+#note font[color] .note-link,#note span[style*="color"] .note-link{color:inherit}
+.note-passage{color:var(--ink)}
 .note-editor{margin-top:0;font:var(--note-size)/1.75 var(--note-face);font-kerning:normal}
 .note-editor hr{border:0;border-top:1px solid var(--edge);margin:.7em 0}.note-editor ins{text-decoration:underline;text-underline-offset:.12em}
 #grammarPanel{margin:8px 0;font-size:.9rem}#undoGrammar{margin-left:8px}
@@ -183,27 +194,29 @@
 <div id="formatBar" role="group" aria-label="Note formatting">
 <select id="noteFont" aria-label="Notes font" title="Notes font on this device"><option value="serif">Serif</option><option value="sans">Sans serif</option><option value="mono">Monospace</option></select>
 <select id="noteSize" aria-label="Notes text size" title="Notes text size on this device"><option value="compact">Small</option><option value="normal" selected>Regular</option><option value="large">Large</option></select>
-<select id="mathFont" aria-label="Equation font" title="Choose a math font. Auto follows the notes font on this device.">
-  <option value="auto">Math · Auto</option>
-  <option value="serif">Math · Serif</option>
-  <option value="sans">Math · Sans</option>
-  <option value="mono">Math · Mono</option>
-</select>
 <select id="mathSize" aria-label="Equation size" title="Equation size relative to note text"><option value="small">Math 85%</option><option value="normal" selected>Math 100%</option><option value="large">Math 120%</option><option value="larger">Math 140%</option></select>
 <button type="button" class="glyph" data-command="bold" aria-label="Bold" aria-pressed="false" title="Bold (⌘/Ctrl+B)"><b>B</b></button>
 <button type="button" class="glyph" data-command="italic" aria-label="Italic" aria-pressed="false" title="Italic (⌘/Ctrl+I)"><i>I</i></button>
 <button type="button" class="glyph" data-command="underline" aria-label="Underline" aria-pressed="false" title="Underline (⌘/Ctrl+U)"><u>U</u></button>
 <button type="button" class="glyph" data-command="strikeThrough" aria-label="Strikethrough" aria-pressed="false" title="Strikethrough"><s>S</s></button>
+<button type="button" id="textColor" class="color-trigger" aria-controls="notePalette" aria-expanded="false" aria-label="Text color" title="Text color"><span aria-hidden="true">A</span>Color</button>
 <button type="button" data-command="insertHorizontalRule" title="Insert a horizontal divider">Divider</button></div><div id="grammarPanel" hidden><span id="grammarHelp" role="status"></span><button type="button" id="undoGrammar" hidden>Undo</button></div></div>
 <div id="note" class="note-editor" contenteditable="true" role="textbox" aria-labelledby="notesLabel" aria-multiline="true" spellcheck="true"></div>
 <dialog id="inlineDialog" aria-labelledby="inlineLabel">
-  <div class="row"><label id="inlineLabel" for="inlineInput">Inline math</label><div class="tools"><button type="button" class="tex-bold" id="inlineBold" aria-pressed="false" aria-label="Toggle LaTeX bold" title="Toggle bold (⌘/Ctrl+B)">B</button><button type="button" id="removeInline" hidden>Remove equation</button></div></div>
+  <div class="row"><label id="inlineLabel" for="inlineInput">Inline math</label><div class="tools"><button type="button" class="tex-bold" id="inlineBold" aria-pressed="false" aria-label="Toggle LaTeX bold" title="Toggle bold (⌘/Ctrl+B)">B</button><button type="button" id="inlineColor" class="color-trigger" aria-controls="notePalette" aria-expanded="false" aria-label="Inline math color" title="Inline math color"><span aria-hidden="true">A</span></button><button type="button" id="removeInline" hidden>Remove equation</button></div></div>
   <input type="text" id="inlineInput" aria-describedby="inlinePreview" placeholder="LaTeX, e.g. x_i^2 + \beta" spellcheck="false" autocapitalize="off" autocomplete="off" enterkeyhint="done" autofocus>
   <div class="row"><div id="inlinePreview" aria-live="polite"></div>
     <div class="tools"><button type="button" id="cancelInline">Cancel</button><button type="button" id="applyInline" class="primary">Insert</button></div>
   </div>
 </dialog>
-<div id="atomInspector" contenteditable="false" hidden><div class="row"><label for="atomInput" id="atomLabel">LaTeX</label><button type="button" class="tex-bold" id="blockBold" aria-pressed="false" aria-label="Toggle LaTeX bold" title="Toggle bold (⌘/Ctrl+B)">B</button><label id="langRow">Language <input id="atomLanguage" autocomplete="off" spellcheck="false"></label></div><textarea id="atomInput" rows="3" spellcheck="false"></textarea><div class="tools"><button id="finishAtom" class="primary">Done</button><button id="textBeforeAtom" type="button">Text before</button><button id="textAfterAtom" type="button">Text after</button><button id="removeAtom">Remove</button></div></div></section></div>
+<div id="notePalette" role="group" aria-label="Text colors" hidden>
+  <div id="colorChoices"></div>
+  <div class="color-actions">
+    <button type="button" id="defaultColor" title="Restore default text color">Default</button>
+    <label>Custom<input type="color" id="customColor" aria-label="Custom text color"></label>
+  </div>
+</div>
+<div id="atomInspector" contenteditable="false" hidden><div class="row"><label for="atomInput" id="atomLabel">LaTeX</label><div class="tools"><button type="button" class="tex-bold" id="blockBold" aria-pressed="false" aria-label="Toggle LaTeX bold" title="Toggle bold (⌘/Ctrl+B)">B</button><button type="button" id="blockColor" class="color-trigger" aria-controls="notePalette" aria-expanded="false" aria-label="LaTeX text color" title="LaTeX text color"><span aria-hidden="true">A</span></button></div><label id="langRow">Language <input id="atomLanguage" autocomplete="off" spellcheck="false"></label></div><textarea id="atomInput" rows="3" spellcheck="false"></textarea><div class="tools"><button id="finishAtom" class="primary">Done</button><button id="textBeforeAtom" type="button">Text before</button><button id="textAfterAtom" type="button">Text after</button><button id="removeAtom">Remove</button></div></div></section></div>
 <p id="equationHint" role="status" hidden></p>
 <div id="rawPane" hidden><label class="raw-label" for="entry">Entry Markdown</label><textarea id="entry" spellcheck="false" aria-describedby="status"></textarea></div></div>
 <section class="carry" aria-labelledby="carryTitle"><div class="row"><h3 id="carryTitle">Unfinished from earlier days</h3><button id="refreshTasks">Refresh</button></div><div id="backlog"></div><p id="backlogState" role="status"></p><p id="taskUpdate" role="status"></p></section><footer class="sheet-foot"><div class="actions"><p id="status" role="status"></p><button id="retry">Sync now</button></div><p id="err" role="alert"></p><div id="conflict" hidden><p>The repository has a different version. Copy your draft if you want to keep both.</p><button id="useRemote">Use repository version</button> <button id="useLocal">Keep my draft</button></div></footer></article>
@@ -584,11 +597,11 @@ const makeText=s=>document.createTextNode(s);
 // Only the Remove equation controls release an equation from the current note.
 const equations=new Set();
 let equationHintTimer;
-function equationHint(){
+function equationHint(message){
   const hint=el('equationHint');
-  hint.textContent=preferredMode==='markdown'
+  hint.textContent=message||(preferredMode==='markdown'
     ?'Equation protected. In Journal, choose Edit → Remove equation.'
-    :'Equation protected. Choose Edit → Remove equation.';
+    :'Equation protected. Choose Edit → Remove equation.');
   hint.hidden=false;
   clearTimeout(equationHintTimer);
   equationHintTimer=setTimeout(()=>{hint.hidden=true},3200);
@@ -886,7 +899,7 @@ function codeView(source){
 const passageMath=new WeakMap();
 function renderPassage(root,source,depth=0,ranges=[],offset=0){
   if(depth>24){root.append(makeText(source));return}
-  const commands=/\\begin\{(align\*?|alignat\*?|gather\*?|equation\*?|aligned|gathered|cases|matrix|pmatrix|bmatrix)\}|\\(section|subsection|subsubsection|paragraph)\*?\{|\\(textbf|textit|emph|texttt)\{|\\\(|\\\[|\$\$?|\\[%$#&_{}]|\\\\|\\par\b|%[^\n]*|\n[ \t]*\n(?:[ \t]*\n)*|~/g;
+  const commands=/\\begin\{(align\*?|alignat\*?|gather\*?|equation\*?|aligned|gathered|cases|matrix|pmatrix|bmatrix)\}|\\(section|subsection|subsubsection|paragraph)\*?\{|\\(textbf|textit|emph|texttt)\{|\\textcolor\[HTML\]\{([a-fA-F0-9]{6})\}\{|\\\(|\\\[|\$\$?|\\[%$#&_{}]|\\\\|\\par\b|%[^\n]*|\n[ \t]*\n(?:[ \t]*\n)*|~/g;
   let pos=0;
   function plain(text){if(text)root.append(makeText(text.replace(/\r?\n/g,' ')))}
   function groupEnd(start){
@@ -910,13 +923,14 @@ function renderPassage(root,source,depth=0,ranges=[],offset=0){
   }
   for(let m;(m=commands.exec(source));){
     plain(source.slice(pos,m.index));
-    const [token,env,heading,style]=m;
+    const [token,env,heading,style,hex]=m;
     pos=commands.lastIndex;
-    if(heading||style){
+    if(heading||style||hex){
       const end=groupEnd(pos);
       if(end<0){plain(source.slice(m.index));return}
       const tags={section:'h3',subsection:'h4',subsubsection:'h5',paragraph:'strong',textbf:'strong',textit:'em',emph:'em',texttt:'code'};
-      const child=element(tags[heading||style]);
+      const child=element(hex?'span':tags[heading||style]);
+      if(hex)child.style.color='#'+hex;
       renderPassage(child,source.slice(pos,end),depth+1,ranges,offset+pos);root.append(child);
       pos=end+1;
     }else if(env||['$','$$','\\(','\\['].includes(token)){
@@ -1096,12 +1110,15 @@ const originalMarks=new WeakMap();
 function pieces(source){
   const root=document.createDocumentFragment(), stack=[];
   let parent=root;
-  function open(mark,marker,closing){
-    const node=element(nativeTags[mark]);
+  function open(mark,marker,closing,color){
+    const node=element(color?'font':nativeTags[mark]);
+    if(color)node.setAttribute('color',color);
     parent.append(node);stack.push({node,marker,closing});parent=node;
   }
   function close(marker){
-    const top=stack.pop();originalMarks.set(top.node,[top.marker,marker]);parent=top.node.parentNode;
+    const top=stack.pop();
+    if(top.node.localName!=='font')originalMarks.set(top.node,[top.marker,marker]);
+    parent=top.node.parentNode;
   }
   function plain(text){if(text)parent.append(makeText(text))}
   const names={'**':'bold','__':'bold','*':'italic','_':'italic','~~':'strikeThrough'};
@@ -1111,13 +1128,18 @@ function pieces(source){
     if(token.kind==='link'){parent.append(noteLink(token));continue}
     if(typeof token!=='string'){parent.append(atom(token));continue}
     if(/^(?: {0,3}(?:`{3,}|~{3,})| *\$\$[ \t]*(?:\r?\n|$))/.test(token)){plain(token);continue}
-    const re=/(`+)[^\n]*?\1(?!`)|\\[^\n]|!?\[[^\]\n]*\]\([^\n]*?\)|<hr\s*\/?>|<\/?(b|strong|i|em|u|ins|s|strike|del)>|^ {0,3}(?:-{3,}|\*{3,})[ \t]*(?=\r?$)|\*\*|__|~~|\*|_/gmi;
+    const re=/(`+)[^\n]*?\1(?!`)|\\[^\n]|!?\[[^\]\n]*\]\([^\n]*?\)|<hr\s*\/?>|<\/?(b|strong|i|em|u|ins|s|strike|del)>|<span style="color:(#[0-9a-f]{6})">|<\/span>|^ {0,3}(?:-{3,}|\*{3,})[ \t]*(?=\r?$)|\*\*|__|~~|\*|_/gmi;
     let pos=0;
     for(const hit of token.matchAll(re)){
-      const [m,,tag]=hit,at=hit.index,end=at+m.length;
+      const [m,,tag,color]=hit,at=hit.index,end=at+m.length;
       plain(token.slice(pos,at));pos=end;
       if(/^<hr/i.test(m)||/^ {0,3}(?:-{3,}|\*{3,})[ \t]*$/.test(m)){
         const hr=element('hr');hr.dataset.source=m;parent.append(hr);continue;
+      }
+      if(color){open(null,m,'</span>',color);continue}
+      if(m.toLowerCase()==='</span>'){
+        if(stack.at(-1)?.closing==='</span>')close(m);else plain(m);
+        continue;
       }
       if(tag){
         if(m[1]!=='/')open(markNames[tag.toLowerCase()],m,'</'+tag.toLowerCase()+'>');
@@ -1142,7 +1164,9 @@ function pieces(source){
 }
 
 function nodeMarks(node){
-  if(originalMarks.has(node))return [originalMarks.get(node)];
+  const color=hexColor(node.style?.color||node.getAttribute?.('color'));
+  const pair=color&&color!==ink?[[`<span style="color:${color}">`,'</span>']]:[];
+  if(originalMarks.has(node))return [...pair,originalMarks.get(node)];
   const native=markNames[node.localName];
   const marks=native?[native]:[];
   if(node.localName==='span'){
@@ -1152,10 +1176,10 @@ function nodeMarks(node){
     if(decoration.includes('underline'))marks.push('underline');
     if(decoration.includes('line-through'))marks.push('strikeThrough');
   }
-  return marks.map(m=>['<'+markTags[m]+'>','</'+markTags[m]+'>']);
+  return pair.concat(marks.map(m=>['<'+markTags[m]+'>','</'+markTags[m]+'>']));
 }
 
-function loadNote(s){equations.clear();rememberedRange=null;note.replaceChildren(...pieces(s));prepareAtomEdges(note)}
+function loadNote(s){closePalette();equations.clear();rememberedRange=null;note.replaceChildren(...pieces(s));prepareAtomEdges(note)}
 function noteMarkdown(){
   const chunks=[];
   function visit(n){
@@ -1195,13 +1219,15 @@ function latexField(field){
   if(field===el('inlineInput'))return !!inlineDraft;
   return field===el('atomInput')&&editingAtom&&atoms.get(editingAtom).kind!=='code';
 }
-function boldGroup(source,start,end){
+function texGroup(source,start,end,wantColor){
   // Track all braces so nested fractions, formatting and escaped braces
   // don't make us remove the wrong closing brace.
   const stack=[];
-  for(const m of source.matchAll(/%[^\n]*|\\(textbf|mathbf|boldsymbol|bm)\s*\{|\\.|[{}]/g)){
-    if(m[1]||m[0]==='{'){
-      stack.push(m[1]?{at:m.index,body:m.index+m[0].length}:null);
+  for(const m of source.matchAll(/%[^\n]*|\\(textbf|mathbf|boldsymbol|bm)\s*\{|\\textcolor(?:\[HTML\]\{([a-fA-F0-9]{6})\}|\{#([a-fA-F0-9]{6})\})\{|\\.|[{}]/g)){
+    const hex=m[2]||m[3];
+    if(m[1]||hex||m[0]==='{'){
+      const hit=wantColor?hex:m[1];
+      stack.push(hit?{at:m.index,body:m.index+m[0].length,color:hex&&'#'+hex.toLowerCase()}:null);
     }else if(m[0]==='}'){
       const g=stack.pop();
       if(g&&((start>=g.body&&end<=m.index)||(start===g.at&&end===m.index+1)))
@@ -1210,7 +1236,7 @@ function boldGroup(source,start,end){
   }
   return null;
 }
-function boldTarget(field){
+function texTarget(field,wantColor=false){
   const source=field.value;
   let start=field.selectionStart,end=field.selectionEnd,mathStart=0;
   let math=field===el('inlineInput')||atoms.get(editingAtom)?.kind==='math';
@@ -1222,7 +1248,7 @@ function boldTarget(field){
       if(start>=part.from&&end<=part.to){math=true;mathStart=part.from;break}
     }
   }
-  const group=boldGroup(source,start,end);
+  const group=texGroup(source,start,end,wantColor);
   return {start,end,math,group:group&&group.at>=mathStart?group:null};
 }
 function replaceLatex(field,from,to,value,start,end){
@@ -1241,7 +1267,7 @@ function replaceLatex(field,from,to,value,start,end){
   showActiveMarks();
 }
 function toggleLatexBold(field){
-  const s=field.value,{start,end,math,group:g}=boldTarget(field);
+  const s=field.value,{start,end,math,group:g}=texTarget(field);
   if(g){
     const content=s.slice(g.body,g.close);
     // While typing, a second shortcut exits the group without erasing it.
@@ -1283,11 +1309,123 @@ for(const [field,button] of [[el('atomInput'),el('blockBold')],[el('inlineInput'
   for(const event of ['focus','select','selectionchange','input'])field.addEventListener(event,showActiveMarks);
 }
 
+// Formats accepted from the browser's rich-text editor. Only six-digit hex
+// is written to Markdown. Never interpret arbitrary inline CSS from a note.
+function hexColor(value){
+  if(!value)return '';
+  if(/^#[a-f0-9]{6}$/i.test(value))return value.toLowerCase();
+  const m=/^rgb\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)$/.exec(value);
+  if(!m||m.slice(1).some(v=>Number(v)>255))return '';
+  return '#'+m.slice(1).map(v=>Number(v).toString(16).padStart(2,'0')).join('');
+}
+const ink=hexColor(getComputedStyle(note).color)||'#242a26';
+const palette=el('notePalette'),customColor=el('customColor');
+let colorTarget=null;
+function chooseTexColor(field,hex){
+  const s=field.value,{start,end,math,group:g}=texTarget(field,true);
+  const cmd=hex?(math?'\\textcolor{'+hex+'}{':'\\textcolor[HTML]{'+hex.slice(1).toUpperCase()+'}{'):'';
+  if(g){
+    const body=s.slice(g.body,g.close);
+    if(start<end&&start>=g.body&&end<=g.close&&!/[\\{}$]/.test(body)){
+      const old=s.slice(g.at,g.body),wrap=(tag,t)=>tag&&t?tag+t+'}':t;
+      const a=wrap(old,s.slice(g.body,start)),b=wrap(old,s.slice(end,g.close));
+      const left=g.at+a.length+cmd.length;
+      replaceLatex(field,g.at,g.close+1,a+wrap(cmd,s.slice(start,end))+b,left,left+end-start);
+      return;
+    }
+    const left=g.at+cmd.length+Math.max(0,start-g.body);
+    const right=g.at+cmd.length+Math.min(body.length,end-g.body);
+    replaceLatex(field,g.at,g.close+1,cmd+body+(cmd?'}':''),left,right);
+  }else if(hex){
+    replaceLatex(field,start,end,cmd+s.slice(start,end)+'}',start+cmd.length,end+cmd.length);
+  }else field.focus({preventScroll:true});
+}
+function placePalette(){
+  if(!colorTarget)return;
+  const rect=colorTarget.button.getBoundingClientRect(),w=palette.offsetWidth,h=palette.offsetHeight;
+  palette.style.left=Math.max(8,Math.min(rect.left,innerWidth-w-8))+'px';
+  const y=rect.bottom+h+6<innerHeight?rect.bottom+6:rect.top-h-6;
+  palette.style.top=Math.max(8,Math.min(y,innerHeight-h-8))+'px';
+}
+function closePalette(){
+  if(!colorTarget)return;
+  colorTarget.button.setAttribute('aria-expanded','false');
+  palette.hidden=true;colorTarget=null;
+}
+function applyColor(hex){
+  if(!colorTarget)return;
+  const {field,range,button}=colorTarget;
+  closePalette();
+  if(field){
+    if(latexField(field))chooseTexColor(field,hex);
+    return;
+  }
+  if(!range||!note.contains(range.commonAncestorContainer))return;
+  place(range);
+  if(touchesEquation(range)||Array.from(note.querySelectorAll('[contenteditable=false]')).some(n=>range.intersectsNode(n))){
+    equationHint('Select ordinary text, or choose Edit to color part of an equation.');return;
+  }
+  const before=noteMarkdown();
+  document.execCommand('styleWithCSS',false,false);
+  document.execCommand('foreColor',false,hex||ink);
+  if(noteMarkdown()!==before)commitJournal();
+  button.style.setProperty('--swatch',hex||ink);
+}
+function noteColor(){
+  const r=selectionInNote();
+  if(!r)return ink;
+  const t=r.startContainer;
+  return hexColor(document.queryCommandValue?.('foreColor'))||
+    hexColor(getComputedStyle(t.nodeType===Node.TEXT_NODE?t.parentElement:t).color)||ink;
+}
+function openPalette(button){
+  const alreadyOpen=colorTarget?.button===button;
+  closePalette();if(alreadyOpen)return;
+  const field=button===el('inlineColor')?el('inlineInput'):
+    button===el('blockColor')||latexField(document.activeElement)?el('atomInput'):null;
+  if(field&&!latexField(field))return;
+  const color=field?texTarget(field,true).group?.color||ink:noteColor();
+  colorTarget={button,field,range:field?null:noteRange().cloneRange()};
+  (field===el('inlineInput')?el('inlineDialog'):el('noteSection')).append(palette);
+  for(const swatch of el('colorChoices').children)swatch.setAttribute('aria-pressed',String(color===swatch.dataset.hex));
+  customColor.value=color;
+  button.setAttribute('aria-expanded','true');palette.hidden=false;placePalette();
+}
+for(const [label,hex] of Object.entries({
+  Red:'#bf3035',Orange:'#b45309',Gold:'#886400',Green:'#237744',Teal:'#087575',
+  Blue:'#245ec1',Indigo:'#4946b7',Purple:'#8243af',Pink:'#b13376',Gray:'#626975'
+})){
+  const swatch=element('button');swatch.type='button';swatch.title=label;
+  swatch.setAttribute('aria-label',label);swatch.dataset.hex=hex;
+  swatch.style.setProperty('--swatch',hex);swatch.onclick=()=>applyColor(hex);
+  el('colorChoices').append(swatch);
+}
+for(const button of document.querySelectorAll('.color-trigger')){
+  button.onmousedown=e=>e.preventDefault();
+  button.onclick=e=>{openPalette(button);if(colorTarget&&e.detail===0)el('colorChoices').firstElementChild.focus()};
+}
+palette.onmousedown=e=>{if(e.target.closest('button'))e.preventDefault()};
+el('defaultColor').onclick=()=>applyColor('');
+customColor.onchange=()=>applyColor(hexColor(customColor.value));
+document.addEventListener('pointerdown',e=>{
+  if(colorTarget&&!palette.contains(e.target)&&!e.target.closest('.color-trigger'))closePalette();
+});
+document.addEventListener('keydown',e=>{
+  if(!colorTarget||e.key!=='Escape')return;
+  e.preventDefault();e.stopPropagation();const {button}=colorTarget;closePalette();button.focus({preventScroll:true});
+},true);
+window.addEventListener('resize',placePalette);
+document.addEventListener('scroll',placePalette,true);
+
 function showActiveMarks(){
   const field=document.activeElement;
   const latex=latexField(field),active=!latex&&!!selectionInNote();
-  const bold=!!(latex&&boldTarget(field).group);
-  if(latex)el(field===el('inlineInput')?'inlineBold':'blockBold').setAttribute('aria-pressed',String(bold));
+  const bold=!!(latex&&texTarget(field).group);
+  if(latex){
+    const inline=field===el('inlineInput');
+    el(inline?'inlineBold':'blockBold').setAttribute('aria-pressed',String(bold));
+    el(inline?'inlineColor':'blockColor').style.setProperty('--swatch',texTarget(field,true).group?.color||ink);
+  }else if(active)el('textColor').style.setProperty('--swatch',noteColor());
   for(const button of formatButtons){
     if(!button.hasAttribute('aria-pressed'))continue;
     const pressed=latex?button.dataset.command==='bold'&&bold:active&&document.queryCommandState?.(button.dataset.command);
@@ -1320,10 +1458,8 @@ function applyReadingPreferences(){
   prefs.readingFont=el('noteFont').value;
   prefs.readingSize=el('noteSize').value;
   prefs.mathSize=el('mathSize').value;
-  const mathFont=el('mathFont').value;
-  prefs.mathFont=mathFont==='auto'?prefs.readingFont:mathFont;
 }
-for(const id of ['noteFont','noteSize','mathFont','mathSize']){
+for(const id of ['noteFont','noteSize','mathSize']){
   const select=el(id),key='daily-progress-'+id;
   let saved;try{saved=localStorage.getItem(key)}catch{}
   if(Array.from(select.options).some(o=>o.value===saved))select.value=saved;
@@ -1335,6 +1471,7 @@ for(const id of ['noteFont','noteSize','mathFont','mathSize']){
 applyReadingPreferences();
 
 function closeInspector(focus,after=true){
+  closePalette();
   if(inlineDraft)finishInline('dismiss');
   const target=editingAtom;editingAtom=null;originalEquation=null;
   if(focus&&equations.has(target)&&!el('atomInput').value.trim()&&atoms.get(target).body.trim())equationHint();
@@ -1354,7 +1491,7 @@ function openInspector(node){
   el('atomInput').rows=a.kind==='passage'?10:3;
   el('atomInput').placeholder=a.kind==='passage'?'Paste prose and equations, e.g. Let $x$ be a real number.':'';
   el('langRow').hidden=a.kind!=='code';
-  el('blockBold').hidden=a.kind==='code';delete el('atomInput').dataset.boldStart;
+  el('blockColor').hidden=el('blockBold').hidden=a.kind==='code';delete el('atomInput').dataset.boldStart;
   el('atomLanguage').value=a.lang||'';const input=el('atomInput');input.value=a.body;input.focus({preventScroll:true});
   input.setSelectionRange(input.value.length,input.value.length);
   const rect=input.getBoundingClientRect();
@@ -1433,6 +1570,7 @@ function openInline(node=null){
   inlineInput.setSelectionRange(inlineInput.value.length,inlineInput.value.length);
 }
 function finishInline(action){
+  closePalette();
   if(!inlineDraft||(action==='apply'&&el('applyInline').disabled))return;
   let {node,range}=inlineDraft;
   inlineDraft=null;
